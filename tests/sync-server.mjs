@@ -158,6 +158,38 @@ check('tracker gives a farm shared with you', t.status === 200 && t.json.entries
 t = await api('GET', 'tracker?farm=juan@example.com', { token: E });
 check('tracker refuses a farm not shared with you', t.status === 403);
 
+// ---- Web app sign-in (email and one-time PIN in front of /uma-farm/app/) ----
+const { handleUmaLogin, webSessionEmail, umaAccounts } = await import(pathToFileURL(file).href);
+const mails = [];
+const notify = async (subject) => mails.push(subject);
+const loginUrl = `${BASE}/farm/app/api/uma-login?return=${encodeURIComponent('/uma-farm/app/')}`;
+let res = await handleUmaLogin(new Request(loginUrl), env, new URL(loginUrl), { email: 'ana@example.com' }, page, notify);
+const cookie = (res.headers.get('set-cookie') || '').split(';')[0];
+check('web sign-in sets a session cookie and returns to the app', res.status === 302 && res.headers.get('location') === '/uma-farm/app/' && /^uma_s=/.test(cookie) && /HttpOnly/.test(res.headers.get('set-cookie')));
+const evilReturn = `${BASE}/farm/app/api/uma-login?return=${encodeURIComponent('https://evil.example/')}`;
+res = await handleUmaLogin(new Request(evilReturn), env, new URL(evilReturn), { email: 'ana@example.com' }, page, notify);
+check('sign-in never sends you to another site', res.headers.get('location') === '/uma-farm/app/');
+check('the site knows who the cookie belongs to', (await webSessionEmail(new Request(`${BASE}/uma-farm/app/`, { headers: { cookie } }), env)) === 'ana@example.com');
+check('no cookie, no session', (await webSessionEmail(new Request(`${BASE}/uma-farm/app/`), env)) === '');
+check('the owner is emailed once, for a new user', mails.length === 1 && mails[0].includes('ana@example.com'), JSON.stringify(mails));
+const sess = async (headers) => {
+  const req = new Request(`${BASE}/uma-farm/api/session`, { headers });
+  const r = await handleUmaApi(req, env, new URL(req.url), trackerRead, notify);
+  return { status: r.status, json: await r.json() };
+};
+check('session needs the app header', (await sess({ cookie })).status === 401);
+const web = await sess({ cookie, 'x-uma-app': '1' });
+check('the web app gets a sync token from its cookie', web.status === 200 && web.json.email === 'ana@example.com' && !!web.json.token);
+check('that token syncs', (await api('POST', 'sync', { token: web.json.token, body: { since: 0, push: [] } })).status === 200);
+const logoutReq = new Request(`${BASE}/uma-farm/api/logout`, { method: 'POST', headers: { cookie, 'x-uma-app': '1', authorization: `Bearer ${web.json.token}` } });
+const out = await handleUmaApi(logoutReq, env, new URL(logoutReq.url), trackerRead, notify);
+check('web sign-out clears the cookie', out.status === 200 && /Max-Age=0/.test(out.headers.get('set-cookie') || ''));
+check('…ends the session', (await webSessionEmail(new Request(`${BASE}/uma-farm/app/`, { headers: { cookie } }), env)) === '');
+check('…and the sync token', (await api('GET', 'me', { token: web.json.token })).status === 401);
+const list = await umaAccounts(env.FARM_DB);
+const maria = list.find((u) => u.email === 'maria@example.com');
+check('the owner’s list shows each user, with devices and records', list.length === 3 && maria && maria.devices >= 1 && maria.records > 1000 && maria.farms === 1, JSON.stringify(list.map((u) => [u.email, u.devices, u.farms, u.records])));
+
 // ---- Signing out ----
 await api('DELETE', 'token', { token: B });
 check('signed-out token stops working', (await api('GET', 'me', { token: B })).status === 401);

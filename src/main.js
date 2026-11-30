@@ -81,6 +81,17 @@ export function setTheme(th) {
 async function start() {
   applyTheme();
   await store.load();
+  // The web app on ryanbarnal.com opens only after signing in.
+  try {
+    if (!(await sync.ensureWebSignIn())) {
+      $('#view').innerHTML = `<div class="empty"><h2>${esc(t('Signing you in…'))}</h2></div>`;
+      return;
+    }
+  } catch (e) {
+    $('#view').innerHTML = `<div class="empty"><h2>${esc(t('Sign in to use Uma Farm'))}</h2><p>${esc(e.message)}</p><button class="btn primary" data-retry>${esc(t('Try again'))}</button></div>`;
+    $('[data-retry]').addEventListener('click', () => location.reload());
+    return;
+  }
   useFarmFormat(store.state.farm);
   await platform.init();
   sync.init();

@@ -1,9 +1,9 @@
 {
   "name": "uma-farm",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Farm cost and profit tracker.",
-  "author": "Ryan Ocbina Barnal",
+  "author": "Ryan Barnal",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -97,10 +97,10 @@
         "deb"
       ],
       "category": "Office",
-      "maintainer": "Ryan Ocbina Barnal",
+      "maintainer": "Ryan Barnal",
       "synopsis": "Farm cost and profit tracker"
     },
-    "copyright": "© 2026 Ryan Ocbina Barnal",
+    "copyright": "© 2026 Ryan Barnal",
     "publish": [
       {
         "provider": "github",

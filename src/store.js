@@ -4,7 +4,7 @@
 // For sync, every local change is also noted in a "dirty" list (farm settings or one record, with
 // when it changed). sync.js sends those, then merges what other devices changed: per farm and per
 // record, the newer change wins.
-import { get, set, del } from 'idb-keyval';
+import { get, set, del, clear } from 'idb-keyval';
 import { withDefaults, guessKind as guessKindLazy } from './lists.js';
 import { uid, today, prefs } from './util.js';
 import { guessCurrency, guessRegion, guessUnits } from './format.js';
@@ -319,6 +319,20 @@ export async function markAllForSync() {
     for (const r of await readRecords(f.id)) dirty[`record:${r.id}`] = { kind: 'record', id: r.id, farm: f.id, at: r.updated || Date.now(), deleted: false };
   }
   await set('sync:dirty', dirty);
+}
+
+/** Removes every farm and record from this browser (web sign-out on a shared computer). */
+export async function wipeAll() {
+  clearTimeout(dirtySave);
+  await clear();
+  farms = [];
+  records = [];
+  dirty = {};
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('uma:')) localStorage.removeItem(k);
+  } catch {
+    /* private mode */
+  }
 }
 
 export async function forgetSyncChanges() {

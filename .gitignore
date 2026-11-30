@@ -6,3 +6,4 @@ release/
 *private*key*
 .claude/
 /uma-farm/
+dist-gate/

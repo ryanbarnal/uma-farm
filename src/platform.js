@@ -47,7 +47,7 @@ export const platform = {
           ? `<a href="#/settings">${esc(t('Trial: {d} days left', { d: license.daysLeft }))}</a>`
           : `<a href="#/settings">${esc(t('Trial ended · Activate'))}</a>`
       : `<a href="${PRODUCT_PAGE}" target="_blank" rel="noopener">${icon('download', 14)} ${esc(t('Get the desktop app'))}</a>`;
-    return `${lic}<span>Uma Farm ${esc(VERSION)} · ${esc(t('by Ryan Ocbina Barnal'))}</span>`;
+    return `${lic}<span>${esc(t('Version {v}', { v: VERSION }))}</span><span>${esc(t('Created by Ryan Barnal'))}</span>`;
   },
 
   /** The strip above every page: trial reminders and expiry. */

@@ -7,9 +7,13 @@ import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs';
 
 const file = process.argv[2] || path.resolve('..', 'RyanBarnal-Website', 'ryanbarnal-website', 'ryanbarnal-website', 'uma-sync.js');
-const { handleUmaApi, handleUmaLinkPage } = await import(pathToFileURL(file).href);
+const { handleUmaApi, handleUmaLinkPage, handleUmaLogin, webSessionEmail } = await import(pathToFileURL(file).href);
+// A web build to serve at /uma-farm/app/ like the real site (build it with VITE_UMA_SITE=http://localhost:8787).
+const DIST = process.env.UMA_DIST || path.resolve('dist-gate');
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', ico: 'image/x-icon', woff: 'font/woff', woff2: 'font/woff2', webmanifest: 'application/manifest+json', json: 'application/json' };
 
 const sqlite = new DatabaseSync(':memory:');
 const wrap = (sql, args = []) => ({
@@ -51,7 +55,25 @@ http
     const request = new Request(url, { method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks) });
     let out;
     try {
-      if (url.pathname === '/farm/app/api/uma-link') {
+      if (url.pathname === '/farm/app/api/uma-login') {
+        // Stands in for Cloudflare Access: you are tester@example.com (or ?as=).
+        out = await handleUmaLogin(request, env, url, { email: url.searchParams.get('as') || 'tester@example.com' }, page, async (s) => console.log('EMAIL TO OWNER:', s));
+      } else if (url.pathname === '/cdn-cgi/access/logout') {
+        out = page('Signed out', '<p>You are signed out of ryanbarnal.com.</p>');
+      } else if (url.pathname.startsWith('/uma-farm/app/')) {
+        // The same gate as the real site: the app itself needs a session; tools and the manual don't.
+        if ((url.pathname === '/uma-farm/app/' || url.pathname === '/uma-farm/app/index.html') && !(await webSessionEmail(request, env))) {
+          out = new Response(null, { status: 302, headers: { Location: '/farm/app/api/uma-login?return=' + encodeURIComponent(url.pathname) } });
+        } else {
+          let p = path.join(DIST, decodeURIComponent(url.pathname.slice('/uma-farm/app/'.length)));
+          if (p.endsWith(path.sep) || url.pathname.endsWith('/')) p = path.join(p, 'index.html');
+          try {
+            out = new Response(fs.readFileSync(p), { headers: { 'content-type': TYPES[p.split('.').pop()] || 'application/octet-stream' } });
+          } catch {
+            out = new Response('Not found', { status: 404 });
+          }
+        }
+      } else if (url.pathname === '/farm/app/api/uma-link') {
         const as = url.searchParams.get('as') || 'tester@example.com';
         out = await handleUmaLinkPage(request, env, url, { email: as }, page);
       } else if (url.pathname.startsWith('/uma-farm/api/')) {

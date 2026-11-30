@@ -1,6 +1,6 @@
 # Uma Farm
 
-Farm cost and profit tracker by Ryan Ocbina Barnal. Record every cost and sale; see profit per crop,
+Farm cost and profit tracker by Ryan Barnal. Record every cost and sale; see profit per crop,
 animal group, cycle and season, per hectare or acre, and per head.
 
 - **Web app:** free, at ryanbarnal.com/uma-farm/app. Works offline once opened.
@@ -70,4 +70,4 @@ docs/         the manual as a PDF
 tests/        npm test
 ```
 
-© 2026 Ryan Ocbina Barnal. Licensed under the GNU General Public License v3.0 or later (see LICENSE).
+© 2026 Ryan Barnal. Licensed under the GNU General Public License v3.0 or later (see LICENSE).

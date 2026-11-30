@@ -1,6 +1,6 @@
 # Uma Farm: build plan
 
-Farm cost and profit tracker by Ryan Ocbina Barnal. Desktop app (30-day trial, then a lifetime key) and a free web app on ryanbarnal.com. Minimalist design.
+Farm cost and profit tracker by Ryan Barnal. Desktop app (30-day trial, then a lifetime key) and a free web app on ryanbarnal.com. Minimalist design.
 
 ## Decisions from the interview (2026-11-29)
 

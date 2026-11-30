@@ -37,7 +37,8 @@
           <img src="../mark.svg" alt="" width="56" height="56" class="mark" />
           <h1>Uma Farm user manual</h1>
           <p class="lead">Record every cost and sale on your farm, and see what each crop, animal group and season really earns.</p>
-          <p class="muted small">Version <span data-version></span> · Created by Ryan Ocbina Barnal</p>
+          <p class="muted small">Version <span data-version></span></p>
+          <p class="muted small">Created by Ryan Barnal</p>
         </header>
 
         <section id="start">
@@ -45,10 +46,10 @@
           <h3>Web or desktop</h3>
           <p>Uma Farm comes in two forms with the same screens:</p>
           <ul>
-            <li><b>Web app</b>, free: open <a href="https://ryanbarnal.com/uma-farm/app/">ryanbarnal.com/uma-farm/app</a> in any modern browser, on a computer, tablet or phone. After the first visit it also works without internet. Your browser can install it like an app: look for <i>Install</i> in the address bar or the browser menu (on a phone, <i>Add to Home screen</i>).</li>
+            <li><b>Web app</b>, free: open <a href="https://ryanbarnal.com/uma-farm/app/">ryanbarnal.com/uma-farm/app</a> in any modern browser, on a computer, tablet or phone, and sign in with your email: a one-time PIN is emailed to you. Your farms are kept in your account, so they are there on any device you sign in on. After the first visit it also works without internet. Your browser can install it like an app: look for <i>Install</i> in the address bar or the browser menu (on a phone, <i>Add to Home screen</i>).</li>
             <li><b>Desktop app</b> for Windows, Mac and Linux: works fully offline, saves reports straight to PDF and updates itself. It is free for 30 days; after that it needs a product key to add or change records (see <a href="#desktop">section 13</a>).</li>
           </ul>
-          <p>Records are kept on the device you use. To have the same farms on the web app, your phone and your computers, sign in to sync (<a href="#backup">section 11</a>).</p>
+          <p>The desktop app keeps records on your computer and works without an account. To have the same farms in the desktop app and the web app, sign in to sync in the desktop app too (<a href="#backup">section 11</a>).</p>
 
           <h3>Installing the desktop app</h3>
           <p>Download the installer for your computer from the <a href="https://github.com/ryanbarnal/uma-farm/releases/latest">Uma Farm releases page</a>.</p>
@@ -130,6 +131,7 @@
             <li>Profit by crop and animal group, and your most recent records.</li>
             <li><b>Needs attention</b>: budget lines that are 90% used or more, and stock that is running low.</li>
           </ul>
+          <p>At the top right, <b>Home</b> opens ryanbarnal.com, and <b>Help</b> opens a menu with this manual, the farm tools, contact and support, what’s new in each version, and <b>About Uma Farm</b> (the version you have).</p>
         </section>
 
         <section id="reports">
@@ -196,14 +198,15 @@
         <section id="backup">
           <h2>11. Sync, backup and farms</h2>
           <h3>Sync between devices</h3>
-          <p>Sign in once on each device and your farms stay the same everywhere: the web app on your phone, the desktop app on your computers.</p>
+          <p>The <b>web app</b> is always signed in: your farms are kept in your account and appear on any device where you sign in with the same email. <b>Settings → Sign out</b> sends any last changes, then clears that browser’s copy, so the next person on a shared computer can’t see your farms; they are still in your account.</p>
+          <p>In the <b>desktop app</b>, signing in is optional. Sign in once and its farms stay the same as in the web app:</p>
           <ol>
             <li><b>Settings → Sign in to sync</b>. The app shows a 6-character code.</li>
             <li>Choose <b>Open sign-in page</b>. In the browser, sign in with your email; a one-time code is emailed to you.</li>
             <li>Check that the page shows the same 6-character code as the app, then choose <b>Sign Uma Farm in</b>.</li>
           </ol>
           <p>The app syncs straight away, then whenever you make a change and every few minutes. It works offline too: changes wait and are sent when you are back online. If the same record is changed on two devices, the later change is kept. The Sync card in Settings shows when it last synced; <b>Sync now</b> syncs at once and <b>Sign out</b> stops syncing on that device (its records stay on it).</p>
-          <p class="tip">Signing in is optional. Without it, records never leave your device.</p>
+          <p class="tip">In the desktop app, signing in is optional. Without it, records never leave your computer.</p>
           <h3>Backup</h3>
           <p>Make a backup now and then, and keep it somewhere safe such as a USB stick or cloud drive. Sync is not a backup: deleting a record on one device deletes it everywhere.</p>
           <ul>
@@ -276,9 +279,9 @@
 
         <section id="about">
           <h2>15. Privacy, license and credits</h2>
-          <p><b>Privacy.</b> Uma Farm works without an account, and then sends no records anywhere. If you sign in to sync, your farms and records are kept in your ryanbarnal.com account so your devices can share them, and are used for nothing else. The planting calendar sends the place you search for, or your location's rounded coordinates, to Open-Meteo to get climate data. The desktop app checks GitHub for updates.</p>
+          <p><b>Privacy.</b> The desktop app works without an account, and then sends no records anywhere. The web app, and the desktop app once you sign in to sync, keep your farms and records in your ryanbarnal.com account so your devices can share them. They are used for nothing else. The planting calendar sends the place you search for, or your location's rounded coordinates, to Open-Meteo to get climate data. The desktop app checks GitHub for updates.</p>
           <p><b>License.</b> Uma Farm is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3 or later</a>. The source code is at <a href="https://github.com/ryanbarnal/uma-farm">github.com/ryanbarnal/uma-farm</a>. Buying a product key for the desktop app supports its development. Uma Farm is a record-keeping aid, not financial, tax or farming advice, and comes with no warranty.</p>
-          <p><b>Credits.</b> Created by Ryan Ocbina Barnal. Climate and place data: <a href="https://open-meteo.com/">Open-Meteo</a>. Typeface: Inter.</p>
+          <p><b>Credits.</b> Created by Ryan Barnal. Climate and place data: <a href="https://open-meteo.com/">Open-Meteo</a>. Typeface: Inter.</p>
         </section>
       </main>
     </div>

@@ -112,8 +112,8 @@ if (!app.requestSingleInstanceLock()) {
   app.setAboutPanelOptions({
     applicationName: 'Uma Farm',
     applicationVersion: app.getVersion(),
-    credits: 'Created by Ryan Ocbina Barnal',
-    copyright: '© 2026 Ryan Ocbina Barnal',
+    credits: 'Created by Ryan Barnal',
+    copyright: '© 2026 Ryan Barnal',
   });
 
   app.whenReady().then(() => {

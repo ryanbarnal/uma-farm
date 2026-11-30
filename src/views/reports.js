@@ -70,7 +70,7 @@ export default function reports(el) {
 
     <div class="section card"><header style="display:flex;justify-content:space-between;margin-bottom:8px"><h2>${esc(t('By month'))}</h2>${chartLegend()}</header>${monthChart(fillMonths(s.months, pv.from, pv.to))}</div>
     <p class="small muted section">${esc(t('Running costs are the costs of producing: inputs, labor, fuel, upkeep. Investments are land, buildings, machinery and breeding stock, which last for years. Operating profit leaves investments out; the cash result includes them.'))}</p>
-    <p class="small muted print-only">Uma Farm · ${esc(t('Created by Ryan Ocbina Barnal'))}</p>`;
+    <p class="small muted print-only">Uma Farm ${esc(platform.version)}<br>${esc(t('Created by Ryan Barnal'))}</p>`;
 
   el.querySelector('#r-period').addEventListener('change', (e) => {
     prefs.set('period:rep', e.target.value);

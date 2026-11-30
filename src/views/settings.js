@@ -58,7 +58,9 @@ export default function settings(el) {
 
     <div class="section card">
       <h2 style="margin-bottom:6px">${esc(t('About'))}</h2>
-      <p>Uma Farm ${esc(platform.version)} · ${esc(t('Created by Ryan Ocbina Barnal'))}</p>
+      <p><b>Uma Farm</b></p>
+      <p class="muted">${esc(t('Version {v}', { v: platform.version }))}</p>
+      <p>${esc(t('Created by Ryan Barnal'))}</p>
       <p class="muted small">${esc(t('Farm cost and profit tracker. Free on the web; the desktop app has a 30-day trial.'))}</p>
       <div class="actions"><a class="btn" href="manual/" target="_blank" rel="noopener">${icon('book')}${esc(t('User manual'))}</a>
         <a class="btn" href="#/tools">${icon('calendar')}${esc(t('Farm tools'))}</a></div>

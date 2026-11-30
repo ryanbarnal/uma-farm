@@ -1,5 +1,5 @@
 // Settings → Sync: sign in, sync status, sign out; and the farm tracker import.
-import { esc, icon, dialog, toast, options } from '../util.js';
+import { esc, icon, dialog, toast, options, confirmDialog } from '../util.js';
 import { t } from '../i18n.js';
 import * as store from '../store.js';
 import * as sync from '../sync.js';
@@ -25,7 +25,8 @@ function cardBody() {
       <div class="actions"><button class="btn primary" data-signin>${icon('cloud')}${esc(t('Sign in to sync'))}</button>
       <button class="btn" data-tracker>${icon('download')}${esc(t('Import from the farm tracker'))}</button></div>`;
   }
-  return `<h2 style="margin-bottom:6px">${esc(t('Sync'))}</h2>
+  return `<h2 style="margin-bottom:6px">${esc(t(s.web ? 'Account and sync' : 'Sync'))}</h2>
+    ${s.web ? `<p class="muted small">${esc(t('Your farms are kept in your account and on this browser. Sign in on the desktop app or another device with the same email to see them there.'))}</p>` : ''}
     <p>${esc(t('Signed in as {e}.', { e: s.email }))} ${s.busy ? esc(t('Syncing…')) : esc(t('Last synced {w}.', { w: ago(s.last) }))}${s.pending && !s.busy ? ' ' + esc(t('{n} changes waiting to send.', { n: s.pending })) : ''}</p>
     ${s.error ? `<p class="neg small">${esc(s.error)}</p>` : ''}
     <div class="actions"><button class="btn" data-syncnow ${s.busy ? 'disabled' : ''}>${icon('refresh')}${esc(t('Sync now'))}</button>
@@ -41,6 +42,21 @@ export function bindSync(el) {
     card.querySelector('[data-syncnow]')?.addEventListener('click', () => sync.syncNow());
     card.querySelector('[data-tracker]')?.addEventListener('click', trackerImport);
     card.querySelector('[data-signout]')?.addEventListener('click', async () => {
+      if (sync.status().web) {
+        // On the web, signing out also clears this browser, so check nothing unsent would be lost.
+        await sync.syncNow();
+        const left = sync.status().pending;
+        const ok = await confirmDialog(
+          t('Sign out?'),
+          left
+            ? t('{n} changes haven’t reached your account yet (no internet?). Signing out now loses them. Your other farms are safe in your account.', { n: left })
+            : t('Your farms are safe in your account. This browser’s copy is cleared, so the next person on this computer can’t see them.'),
+          t('Sign out'),
+          !!left,
+        );
+        if (ok) await sync.webSignOut();
+        return;
+      }
       await sync.signOut();
       toast(t('Signed out. Your records stay on this device.'));
     });

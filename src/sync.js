@@ -21,6 +21,7 @@ export const onSyncChange = (fn) => listeners.add(fn);
 const emit = () => listeners.forEach((fn) => fn(status()));
 
 export const status = () => ({
+  web: WEB,
   signedIn: !!meta?.token,
   email: meta?.email || '',
   last: meta?.last || 0,
@@ -38,6 +39,7 @@ async function call(path, { method = 'GET', body, token = meta?.token } = {}) {
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token) {
     await signOutHere();
+    if (WEB) goToSignIn();
     throw new Error('You were signed out. Sign in again to keep syncing.');
   }
   if (!r.ok) throw new Error(j.error || `Sync failed (${r.status}).`);
@@ -48,6 +50,50 @@ let listening = false;
 export async function init() {
   meta = (await get('sync:meta')) || null;
   if (meta?.token) startLoops();
+}
+
+// ---- The web app on ryanbarnal.com: signing in is required ----
+// The site lets /uma-farm/app/ open only after signing in with email and a one-time PIN (Cloudflare
+// Access, the farm tracker's sign-in). That sets a session cookie; the app swaps it for a sync token,
+// so the web app always syncs. The desktop app keeps sign-in optional.
+export const WEB = location.origin === SITE && !window.desktop;
+const goToSignIn = () => location.replace(`/farm/app/api/uma-login?return=${encodeURIComponent(location.pathname)}`);
+
+/** Web app only: makes sure someone is signed in. Returns false while it sends them to sign in. */
+export async function ensureWebSignIn() {
+  if (!WEB) return true;
+  meta = (await get('sync:meta')) || null;
+  if (meta?.token) return true;
+  let r;
+  try {
+    r = await fetch(API + 'session', { headers: { 'X-Uma-App': '1' }, credentials: 'same-origin' });
+  } catch {
+    throw new Error('Connect to the internet to sign in to Uma Farm.');
+  }
+  if (r.status === 401) {
+    goToSignIn();
+    return false;
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.token) throw new Error(j.error || 'Sign-in didn’t work. Reload the page to try again.');
+  meta = { token: j.token, email: j.email, cursor: 0, last: 0, error: '' };
+  await set('sync:meta', meta);
+  await store.markAllForSync();
+  return true;
+}
+
+/** Web app only: sends any last changes, signs out, and clears this browser's copy of the farms. */
+export async function webSignOut() {
+  await syncNow();
+  try {
+    await fetch(API + 'logout', { method: 'POST', headers: { 'X-Uma-App': '1', ...(meta?.token ? { Authorization: `Bearer ${meta.token}` } : {}) }, credentials: 'same-origin' });
+  } catch {
+    /* signed out here either way */
+  }
+  meta = null;
+  await store.wipeAll();
+  // Also ends the email sign-in for the site, so the next person on this computer must sign in.
+  location.replace('/cdn-cgi/access/logout');
 }
 
 function startLoops() {
@@ -76,6 +122,7 @@ export function syncNow() {
       // Send in chunks the server accepts, then fetch until there's nothing more.
       let changes = store.pendingChanges();
       let since = meta.cursor || 0;
+      const first = !since;
       do {
         const chunk = changes.slice(0, 200);
         const push = await Promise.all(chunk.map((c) => store.docFor(c)));
@@ -89,6 +136,7 @@ export function syncNow() {
         if (!changes.length && res.more) continue;
         if (!changes.length) break;
       } while (true);
+      if (first) await store.dropEmptyStarter();
       meta.last = Date.now();
       meta.error = '';
       await set('sync:meta', meta);
@@ -132,7 +180,6 @@ export function startSignIn() {
         await store.markAllForSync();
         emit();
         await startLoops();
-        await store.dropEmptyStarter();
         return res.email;
       }
     }

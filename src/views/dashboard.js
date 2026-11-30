@@ -6,6 +6,7 @@ import { periods, inPeriod, summarise, budgetVsActual, onHand } from '../summary
 import { monthChart, chartLegend, fillMonths } from './charts.js';
 import { editRecord } from './record-form.js';
 import { addDemoFarm } from '../demo.js';
+import { helpBar, bindHelp } from './help.js';
 
 export const kpi = (label, value, sub = '', cls = '') =>
   `<div class="kpi"><div class="label">${esc(label)}</div><div class="value ${cls}">${value}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
@@ -22,13 +23,14 @@ export default function dashboard(el) {
   const s = summarise(recs, farm);
 
   if (!records.length) {
-    el.innerHTML = `<div class="page-head"><div><h1>${esc(farm.name)}</h1><p>${esc(t('Welcome to Uma Farm.'))}</p></div></div>
+    el.innerHTML = `<div class="page-head"><div><h1>${esc(farm.name)}</h1><p>${esc(t('Welcome to Uma Farm.'))}</p></div><div class="actions">${helpBar()}</div></div>
       <div class="empty"><h2>${esc(t('Start with your first record'))}</h2>
       <p>${esc(t('Add a cost or a sale. Uma Farm sorts it into running costs, investments and income, and works out profit per crop, animal group and season.'))}</p>
       ${canEdit ? `<button class="btn primary" data-add>${icon('plus')}${esc(t('Add record'))}</button>` : ''}
       <p class="small" style="margin-top:14px"><a href="#/records">${esc(t('Or import a spreadsheet'))}</a> · <a href="#/settings">${esc(t('Set currency and units'))}</a>${canEdit ? ` · <button type="button" class="link" data-demo>${esc(t('Try a demo farm'))}</button>` : ''}</p></div>`;
     el.querySelector('[data-add]')?.addEventListener('click', () => editRecord());
     el.querySelector('[data-demo]')?.addEventListener('click', addDemoFarm);
+    bindHelp(el);
     return;
   }
 
@@ -41,7 +43,7 @@ export default function dashboard(el) {
   el.innerHTML = `
     <div class="page-head">
       <div><h1>${esc(farm.name)}</h1><p>${esc(t('{n} records in this period', { n: s.count }))}</p></div>
-      <div class="actions">${periodPicker('dash-period', ps, pv.value)}
+      <div class="actions">${helpBar()}${periodPicker('dash-period', ps, pv.value)}
         ${canEdit ? `<button class="btn primary" data-add>${icon('plus')}${esc(t('Add record'))}</button>` : ''}</div>
     </div>
     <div class="kpis">
@@ -74,6 +76,7 @@ export default function dashboard(el) {
       ${low.map((i) => `<p>${esc(t('{item} is low: {q} {u} left', { item: i.name, q: onHand(i), u: i.unit || '' }))} · <a href="#/stock">${esc(t('Inventory'))}</a></p>`).join('')}
     </div>` : ''}`;
 
+  bindHelp(el);
   el.querySelector('#dash-period').addEventListener('change', (e) => {
     prefs.set('period:dash', e.target.value);
     dashboard(el);
