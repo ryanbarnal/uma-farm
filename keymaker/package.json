@@ -1,0 +1,20 @@
+{
+  "name": "uma-farm-key-maker",
+  "productName": "Uma Farm Key Maker",
+  "version": "1.0.0",
+  "description": "Makes Uma Farm product keys. For Ryan Ocbina Barnal only; never ship it with the app.",
+  "author": "Ryan Ocbina Barnal",
+  "private": true,
+  "main": "main.cjs",
+  "build": {
+    "appId": "com.ryanbarnal.umafarm.keymaker",
+    "productName": "Uma Farm Key Maker",
+    "electronVersion": "45.5.0",
+    "directories": { "output": "../release/keymaker", "buildResources": "../build" },
+    "files": ["main.cjs", "preload.cjs", "keys.cjs", "page.html", "package.json"],
+    "artifactName": "Uma-Farm-Key-Maker-${version}-${os}-${arch}.${ext}",
+    "win": { "target": [{ "target": "portable", "arch": ["x64"] }] },
+    "mac": { "target": [{ "target": "zip", "arch": ["arm64", "x64"] }], "identity": "-" },
+    "linux": { "target": ["AppImage"] }
+  }
+}

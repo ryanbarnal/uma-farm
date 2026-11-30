@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Uma Farm Key Maker</title>
+<style>
+  :root { --ink:#111; --muted:#6e6e6b; --line:#e7e7e4; --bg:#fff; --hover:#f3f3f1; --neg:#b42318; --pos:#1f7a44; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#f2f2f0; --muted:#a3a3a0; --line:#2a2a28; --bg:#111; --hover:#1d1d1c; --neg:#f07a6e; --pos:#5cc28a; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, 'Segoe UI', sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 24px 48px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; } h2 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+  .muted { color: var(--muted); } .small { font-size: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 18px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 10px; }
+  input, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid #d6d6d2; border-radius: 8px; padding: 7px 10px; }
+  textarea { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; font-weight: 500; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #d6d6d2; background: var(--bg); color: var(--ink); cursor: pointer; }
+  button:hover { background: var(--hover); } button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .err { color: var(--neg); } .ok { color: var(--pos); }
+  header { display: flex; gap: 12px; align-items: center; }
+  header svg { flex: none; }
+  pre { white-space: pre-wrap; background: var(--hover); padding: 12px; border-radius: 8px; font: 12px/1.5 ui-monospace, Consolas, monospace; margin: 8px 0 0; max-height: 200px; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="34" height="34" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="currentColor"/><g transform="translate(256 256) scale(.7) translate(-256 -256)"><g fill="none" stroke="var(--bg)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" transform="translate(-39 10)"><path d="M150 110V290A106 106 0 0 0 362 290V232"/><path d="M362 232C356 162 386 114 440 96C446 168 414 214 362 232Z"/><path d="M362 232Q390 166 432 108"/></g></g></svg>
+    <div><h1>Uma Farm Key Maker</h1><div class="muted small" id="keyinfo">Loading…</div></div>
+  </header>
+
+  <section class="card" id="setup" hidden>
+    <h2>No signing key found</h2>
+    <p class="muted">Key Maker needs your private signing key, <code>signing-key.pem</code>. Choose it if you keep it somewhere else (for example on a USB stick), or create one if you have never made one.</p>
+    <div class="actions"><button id="choose">Choose key file…</button><button id="create">Create signing key</button></div>
+  </section>
+
+  <section class="card" id="make" hidden>
+    <h2>Make a product key</h2>
+    <form id="form">
+      <div class="row"><label>Customer name<input name="name" required></label><label>Email<input name="email" type="email" required></label></div>
+      <div class="row"><label>Computers<input name="devices" type="number" min="1" max="20" value="3"></label><label>Note (payment reference)<input name="note" placeholder="GCash 1234, PayPal…"></label></div>
+      <div class="actions"><button class="primary">Make key</button></div>
+      <p class="err" id="err"></p>
+    </form>
+    <div id="result" hidden>
+      <label>Product key<textarea id="key" rows="4" readonly></textarea></label>
+      <div class="actions"><button id="copy-key">Copy key</button><button id="copy-mail">Copy email message</button></div>
+      <pre id="mail"></pre>
+    </div>
+  </section>
+
+  <section class="card" id="check" hidden>
+    <h2>Check a key</h2>
+    <label>Product key<textarea id="vkey" rows="3"></textarea></label>
+    <div class="actions"><button id="verify">Check</button></div>
+    <p id="vres"></p>
+  </section>
+
+  <section class="card" id="logcard" hidden>
+    <h2>Keys made</h2>
+    <pre id="log" class="muted">None yet.</pre>
+    <div class="actions"><button id="openlog">Show log file</button></div>
+  </section>
+  <p class="muted small" style="margin-top:18px">Created by Ryan Ocbina Barnal. Keep this app and your signing key private.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let current = null;
+async function show(s) {
+  $('keyinfo').textContent = s.ready ? `Signing key: ${s.keyFile}` : s.error || `No signing key at ${s.keyFile}`;
+  $('setup').hidden = s.ready;
+  for (const id of ['make', 'check', 'logcard']) $(id).hidden = !s.ready;
+  if (s.ready) $('log').textContent = (await maker.log()).trim() || 'None yet.';
+}
+const mailText = (p, key) => `Hello ${p.n.split(' ')[0]},
+
+Thank you for buying Uma Farm. Here is your product key:
+
+${key}
+
+To activate:
+1. Open Uma Farm on your computer.
+2. Go to Settings, then Product key, and choose "Enter product key".
+3. Paste the key and choose Activate.
+
+The key is for you on up to ${p.dv} computers. Keep this email: you need the key again if you reinstall or change computers.
+
+User manual: https://ryanbarnal.com/tech/uma-farm/manual/
+
+Ryan Ocbina Barnal
+Uma Farm`;
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('err').textContent = '';
+  const r = await maker.issue(Object.fromEntries(new FormData(e.target)));
+  if (!r.ok) return ($('err').textContent = r.reason);
+  current = r;
+  $('key').value = r.key;
+  $('mail').textContent = mailText(r.payload, r.key);
+  $('result').hidden = false;
+  $('log').textContent = (await maker.log()).trim();
+});
+$('copy-key').addEventListener('click', () => maker.copy(current.key));
+$('copy-mail').addEventListener('click', () => maker.copy($('mail').textContent));
+$('verify').addEventListener('click', async () => {
+  const r = await maker.verify($('vkey').value);
+  $('vres').className = r.ok ? 'ok' : 'err';
+  $('vres').textContent = r.ok ? `Valid. Issued ${r.license.d} to ${r.license.n} <${r.license.e}>, key ID ${r.license.id}, ${r.license.dv || 3} computers.` : r.reason;
+});
+$('choose').addEventListener('click', async () => show(await maker.chooseKey()));
+$('create').addEventListener('click', async () => show(await maker.createKey()));
+$('openlog').addEventListener('click', () => maker.openLog());
+maker.state().then(show);
+</script>
+</body>
+</html>

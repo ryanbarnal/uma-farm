@@ -1,0 +1,116 @@
+{
+  "name": "uma-farm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Farm cost and profit tracker.",
+  "author": "Ryan Ocbina Barnal",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:desktop": "vite build --mode desktop",
+    "desktop": "npm run build:desktop && electron .",
+    "dist": "npm run build:desktop && electron-builder --publish never",
+    "release": "npm run build:desktop && electron-builder --publish always",
+    "license": "node scripts/license.mjs",
+    "keymaker": "electron keymaker",
+    "dist:keymaker": "electron-builder --projectDir keymaker --publish never",
+    "brand": "node scripts/make-brand.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "idb-keyval": "^6.3.0",
+    "opentype.js": "^2.0.0",
+    "png-to-ico": "^3.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "productName": "Uma Farm",
+  "main": "electron/main.cjs",
+  "homepage": "https://ryanbarnal.com/tech/uma-farm/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ryanbarnal/uma-farm.git"
+  },
+  "build": {
+    "appId": "com.ryanbarnal.umafarm",
+    "productName": "Uma Farm",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist-desktop/**",
+      "electron/**",
+      "package.json"
+    ],
+    "artifactName": "Uma-Farm-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "license": "build/license.txt"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.business",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "maintainer": "Ryan Ocbina Barnal",
+      "synopsis": "Farm cost and profit tracker"
+    },
+    "copyright": "© 2026 Ryan Ocbina Barnal",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ryanbarnal",
+        "repo": "uma-farm",
+        "releaseType": "release"
+      }
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "compression": "maximum"
+  }
+}

@@ -1,0 +1,36 @@
+# Builds the Windows, macOS and Linux installers and publishes them as a GitHub release.
+# Start it by pushing a version tag that matches package.json, for example:
+#   npm version 0.1.1   (updates package.json and makes the tag v0.1.1)
+#   git push --follow-tags
+# The installed apps find the new release by themselves (latest.yml, latest-mac.yml, latest-linux.yml).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the trial and product keys
+        if: matrix.os == 'ubuntu-latest'
+        run: xvfb-run -a npx electron --no-sandbox tests/desktop-license.cjs
+      - name: Build and publish installers
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
