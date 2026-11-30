@@ -22,15 +22,13 @@ function cardBody() {
   if (!s.signedIn) {
     return `<h2 style="margin-bottom:6px">${esc(t('Sync'))}</h2>
       <p class="muted">${esc(t('Sign in with your ryanbarnal.com email to keep your farms the same on the web app, your computers and your phone. Without signing in, records stay only on this device.'))}</p>
-      <div class="actions"><button class="btn primary" data-signin>${icon('cloud')}${esc(t('Sign in to sync'))}</button>
-      <button class="btn" data-tracker>${icon('download')}${esc(t('Import from the farm tracker'))}</button></div>`;
+      <div class="actions"><button class="btn primary" data-signin>${icon('cloud')}${esc(t('Sign in to sync'))}</button></div>`;
   }
   return `<h2 style="margin-bottom:6px">${esc(t(s.web ? 'Account and sync' : 'Sync'))}</h2>
     ${s.web ? `<p class="muted small">${esc(t('Your farms are kept in your account and on this browser. Sign in on the desktop app or another device with the same email to see them there.'))}</p>` : ''}
     <p>${esc(t('Signed in as {e}.', { e: s.email }))} ${s.busy ? esc(t('Syncing…')) : esc(t('Last synced {w}.', { w: ago(s.last) }))}${s.pending && !s.busy ? ' ' + esc(t('{n} changes waiting to send.', { n: s.pending })) : ''}</p>
     ${s.error ? `<p class="neg small">${esc(s.error)}</p>` : ''}
     <div class="actions"><button class="btn" data-syncnow ${s.busy ? 'disabled' : ''}>${icon('refresh')}${esc(t('Sync now'))}</button>
-      <button class="btn" data-tracker>${icon('download')}${esc(t('Import from the farm tracker'))}</button>
       <button class="btn ghost" data-signout>${esc(t('Sign out'))}</button></div>`;
 }
 

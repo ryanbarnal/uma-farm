@@ -6,6 +6,7 @@ import { platform } from '../platform.js';
 import { setTheme } from '../main.js';
 import { addDemoFarm } from '../demo.js';
 import { syncSection, bindSync } from './sync-ui.js';
+import { sharingSection, bindSharing } from './sharing.js';
 
 export default function settings(el) {
   const { farm, farms, canEdit } = store.state;
@@ -33,8 +34,8 @@ export default function settings(el) {
 
     <div class="section card">
       <h2 style="margin-bottom:12px">${esc(t('Farms'))}</h2>
-      <table><tbody>${farms.map((f) => `<tr><td>${esc(f.name)}${f.id === farm.id ? ` <span class="tag">${esc(t('Open'))}</span>` : ''}</td><td class="num">${f.id !== farm.id ? `<button class="btn sm" data-open="${f.id}">${esc(t('Open'))}</button>` : ''} ${canEdit && farms.length > 1 ? `<button class="btn sm danger" data-del="${f.id}">${esc(t('Delete'))}</button>` : ''}</td></tr>`).join('')}</tbody></table>
-      ${canEdit ? `<div class="actions" style="margin-top:12px"><button class="btn" data-new>${icon('plus')}${esc(t('New farm'))}</button><button class="btn" data-demo>${esc(t('Add a demo farm'))}</button></div>` : ''}
+      <table><tbody>${farms.map((f) => `<tr><td>${esc(f.name)}${f.id === farm.id ? ` <span class="tag">${esc(t('Open'))}</span>` : ''}</td><td class="num">${f.id !== farm.id ? `<button class="btn sm" data-open="${f.id}">${esc(t('Open'))}</button>` : ''} ${store.state.licensed && farms.length > 1 && store.state.roleOf(f.id) === 'owner' ? `<button class="btn sm danger" data-del="${f.id}">${esc(t('Delete'))}</button>` : ''}${store.state.roleOf(f.id) !== 'owner' ? ` <span class="tag">${esc(t(store.state.roleOf(f.id) === 'viewer' ? 'View only' : 'Editor'))}</span>` : ''}</td></tr>`).join('')}</tbody></table>
+      ${store.state.licensed ? `<div class="actions" style="margin-top:12px"><button class="btn" data-new>${icon('plus')}${esc(t('New farm'))}</button><button class="btn" data-demo>${esc(t('Add a demo farm'))}</button></div>` : ''}
     </div>
 
     <div class="section card">
@@ -53,6 +54,8 @@ export default function settings(el) {
     </div>
 
     ${syncSection()}
+
+    ${sharingSection()}
 
     ${platform.settingsSection()}
 
@@ -109,6 +112,7 @@ export default function settings(el) {
   });
   platform.bindSettings(el);
   bindSync(el);
+  bindSharing(el);
 }
 
 export async function newFarm() {

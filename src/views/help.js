@@ -5,8 +5,9 @@ import { platform } from '../platform.js';
 
 const HOME = 'https://www.ryanbarnal.com';
 
+// The desktop app has no Home button: it isn't part of the website.
 export const helpBar = () => `
-  <a class="btn" href="${HOME}" target="_blank" rel="noopener" title="ryanbarnal.com">${icon('home')}<span class="hide-sm">${esc(t('Home'))}</span></a>
+  ${platform.isDesktop ? '' : `<a class="btn" href="${HOME}" target="_blank" rel="noopener" title="ryanbarnal.com">${icon('home')}<span class="hide-sm">${esc(t('Home'))}</span></a>`}
   <details class="menu">
     <summary class="btn">${icon('help')}<span class="hide-sm">${esc(t('Help'))}</span></summary>
     <div class="menu-pop" role="menu">

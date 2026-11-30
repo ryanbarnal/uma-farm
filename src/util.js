@@ -48,6 +48,7 @@ export const prefs = {
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  cow: '<path d="M8 8h8l1 6.5A5 5 0 0 1 12 20a5 5 0 0 1-5-5.5z"/><path d="M8 9C6 9 4 8 3 6c2 0 4 .3 5.2 1.3M16 9c2 0 4-1 5-3-2 0-4 .3-5.2 1.3M9 4l-.5 3M15 4l.5 3"/><path d="M9.5 16.5a2.6 2.6 0 0 0 5 0"/>',
   sprout: '<path d="M7 20h10M12 20v-9"/><path d="M12 11C12 7 9 4 4 4c0 4 3 7 8 7Z"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7Z"/>',
   chart: '<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',

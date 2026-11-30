@@ -8,7 +8,8 @@ import { get, set, del } from 'idb-keyval';
 import * as store from './store.js';
 
 // VITE_UMA_SITE points a development build at a local test server (tests/sync-dev-server.mjs).
-const SITE = import.meta.env.VITE_UMA_SITE || 'https://ryanbarnal.com';
+// 'same-origin' makes a test build act as if it were served by ryanbarnal.com from wherever it is.
+const SITE = import.meta.env.VITE_UMA_SITE === 'same-origin' ? location.origin : import.meta.env.VITE_UMA_SITE || 'https://ryanbarnal.com';
 const API = location.origin === SITE ? '/uma-farm/api/' : `${SITE}/uma-farm/api/`;
 const EVERY_MS = 2 * 60 * 1000;
 const AFTER_CHANGE_MS = 4000;
@@ -119,16 +120,26 @@ export function syncNow() {
   running = (async () => {
     emit();
     try {
+      // A device on an older sync version starts over (newer change still wins, so nothing is lost).
+      if (meta.epoch !== EPOCH) {
+        meta.cursor = 0;
+        meta.known = [];
+        meta.epoch = EPOCH;
+      }
       // Send in chunks the server accepts, then fetch until there's nothing more.
       let changes = store.pendingChanges();
       let since = meta.cursor || 0;
       const first = !since;
+      let farms = null;
+      const refused = new Map(); // farm id → ids the server refused (your role on it changed)
       do {
         const chunk = changes.slice(0, 200);
         const push = await Promise.all(chunk.map((c) => store.docFor(c)));
-        const res = await call('sync', { method: 'POST', body: { since, push } });
+        const res = await call('sync', { method: 'POST', body: { since, push, epoch: EPOCH } });
         await store.changesSent(chunk);
+        for (const r of res.rejected || []) refused.set(r.farm, [...(refused.get(r.farm) || []), r.id]);
         await store.applyRemote(res.docs || []);
+        if (res.farms) farms = res.farms;
         since = res.cursor;
         meta.cursor = since;
         await set('sync:meta', meta);
@@ -136,6 +147,7 @@ export function syncNow() {
         if (!changes.length && res.more) continue;
         if (!changes.length) break;
       } while (true);
+      if (farms) await farmsChanged(farms, refused);
       if (first) await store.dropEmptyStarter();
       meta.last = Date.now();
       meta.error = '';
@@ -154,6 +166,42 @@ export function syncNow() {
   })();
   return running;
 }
+
+const EPOCH = 2; // sync version 2: shared farms
+
+// After a sync: the farms this account belongs to, with your role on each.
+async function farmsChanged(farms, refused) {
+  store.setRoles(farms);
+  const ids = new Set(farms.map((f) => f.id));
+  const local = new Set(store.state.farms.map((f) => f.id));
+  const pending = new Set(store.pendingChanges().filter((c) => c.kind === 'farm').map((c) => c.id));
+  // Newly shared with you: fetch the whole farm.
+  for (const f of farms) if (!local.has(f.id)) await fetchFarm(f.id);
+  // No longer shared with you, or deleted by its owner: remove it from this device.
+  for (const id of meta.known || []) if (!ids.has(id) && local.has(id) && !pending.has(id)) await store.removeLocalFarm(id);
+  // Changes refused because your role changed: put back the farm's own copy.
+  for (const [farm, refusedIds] of refused) if (ids.has(farm)) await store.replaceFromServer(farm, await fetchFarm(farm, false), refusedIds);
+  meta.known = [...ids];
+  await set('sync:meta', meta);
+}
+
+async function fetchFarm(farm, apply = true) {
+  const docs = [];
+  let after = 0;
+  for (let guard = 0; guard < 200; guard++) {
+    const res = await call('farm-docs', { method: 'POST', body: { farm, after } });
+    docs.push(...res.docs);
+    after = res.after;
+    if (!res.more) break;
+  }
+  if (apply) await store.applyRemote(docs);
+  return docs;
+}
+
+// ---- Sharing a farm (its owner) ----
+export const members = (farm) => call(`members?farm=${encodeURIComponent(farm)}`);
+export const share = (farm, email, role) => call('members', { method: 'POST', body: { farm, email, role } });
+export const unshare = (farm, email) => call('members', { method: 'DELETE', body: { farm, email } });
 
 // ---- Signing in and out ----
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');

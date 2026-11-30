@@ -16,7 +16,7 @@
           <a href="#start">1. Getting started</a>
           <a href="#ideas">2. How Uma Farm counts</a>
           <a href="#records">3. Recording costs and sales</a>
-          <a href="#crops">4. Crops and animals</a>
+          <a href="#crops">4. Crops and livestock</a>
           <a href="#dashboard">5. Dashboard</a>
           <a href="#reports">6. Reports</a>
           <a href="#budget">7. Budget</a>
@@ -112,12 +112,24 @@
         </section>
 
         <section id="crops">
-          <h2>4. Crops and animals</h2>
-          <p>This page lists each crop and animal group with its income, own costs, share of farm-wide costs and profit, for the period you choose.</p>
+          <h2>4. Crops and livestock</h2>
+          <p>Crops and animals each have their own page, like the tabs of the old farm tracker. Both leave out farm-wide costs, so you see what each one earns on its own; the dashboard and Reports bring the farm-wide costs back in.</p>
+          <h3>Crops</h3>
           <ul>
-            <li><b>Add crop or animals</b>: give a name, the kind (crop with seasons or cycles, tree or long-term crop, livestock, shared farm costs, or other), and optionally the <b>area</b> or <b>number of animals</b>. With these, profit is also shown per hectare or acre, or per head.</li>
-            <li>Click a name to open its page: profit by cycle, season or batch, a monthly chart, and where the money went. Click a cycle to see its records.</li>
-            <li><b>Edit</b> renames it everywhere, including in past records.</li>
+            <li><b>Crop profit</b>, crop income, running costs and money invested in crops, for the period you choose.</li>
+            <li><b>Crops and cycles</b>: each crop with each cycle or season underneath: own costs, income, profit, margin (profit ÷ income), return on costs (profit ÷ costs), and profit per hectare or acre when you have entered the area.</li>
+            <li><b>Where the crop money goes</b>: costs by category; open a category to see its items. <b>Invested in crops</b>, and <b>Harvest, yield and price</b> from sales recorded with a quantity.</li>
+          </ul>
+          <h3>Livestock</h3>
+          <ul>
+            <li><b>Livestock profit</b>, income, running costs (feed, health, labor, stock to fatten) and money invested in animals (breeding stock, pens).</li>
+            <li><b>Animal groups and batches</b>: each group with each batch underneath, with head bought and sold and the cost per head. Head counts come from records with the unit <i>head</i>.</li>
+            <li><b>Where the livestock money goes</b> and <b>Invested in animals</b>.</li>
+          </ul>
+          <h3>Adding and editing</h3>
+          <ul>
+            <li><b>Add crop</b> or <b>Add animals</b>: give a name, the kind, and optionally the <b>area</b> or <b>number of animals</b>.</li>
+            <li>Choose a name to open its own page: profit by cycle, season or batch, a monthly chart, and where the money went. <b>Edit</b> renames it everywhere, including in past records.</li>
           </ul>
           <figure><img src="img/crop.png" alt="The page for Rice, showing profit per cycle and a breakdown of costs." /><figcaption>A crop's own page.</figcaption></figure>
         </section>
@@ -131,20 +143,23 @@
             <li>Profit by crop and animal group, and your most recent records.</li>
             <li><b>Needs attention</b>: budget lines that are 90% used or more, and stock that is running low.</li>
           </ul>
-          <p>At the top right, <b>Home</b> opens ryanbarnal.com, and <b>Help</b> opens a menu with this manual, the farm tools, contact and support, what’s new in each version, and <b>About Uma Farm</b> (the version you have).</p>
+          <p>The dashboard also shows <b>crop profit</b> and <b>livestock profit</b> separately. At the top right, <b>Home</b> opens ryanbarnal.com (web app only), and <b>Help</b> opens a menu with this manual, the farm tools, contact and support, what’s new in each version, and <b>About Uma Farm</b> (the version you have).</p>
         </section>
 
         <section id="reports">
           <h2>6. Reports</h2>
-          <p>Pick a period, then read:</p>
+          <p>The same report as the old farm tracker. Pick a period, and if you like a quarter, a crop or animal group, and a cycle or batch. Everything follows those filters.</p>
           <ul>
-            <li><b>Profit and loss</b>: income by type, crop and animal costs, farm-wide costs, operating profit, investments by category and the cash result.</li>
-            <li><b>By crop and animal group</b>, with profit per area or per head.</li>
-            <li><b>By cycle, season or batch</b>, with the margin.</li>
-            <li><b>Running costs by category</b>, <b>by quarter</b> and <b>by month</b>.</li>
+            <li><b>Summary</b>: operating profit, crop profit, livestock profit, farm-wide costs, money invested, return on running costs, the most profitable crop and the biggest running cost.</li>
+            <li><b>Income and running costs</b> by month or quarter (<b>Auto</b>, <b>Months</b> or <b>Quarters</b>), with <b>Show as table</b>. Point at a bar for its figures.</li>
+            <li><b>Running profit</b>: income minus running costs added up over time.</li>
+            <li><b>Profit by crop</b>, gains in black and losses in red; choose a crop to focus the whole report on it. Below it, how crop profit, livestock profit and farm-wide costs add up to operating profit.</li>
+            <li><b>Crops and cycles</b> and <b>Animal groups and batches</b>.</li>
+            <li><b>Where the money goes</b> (costs by category, with items inside), <b>Invested in the farm</b>, <b>Harvest, yield and price</b>, <b>People</b> (paid to and received from), and <b>Costs by quarter and category</b>.</li>
+            <li>A <b>Profit and loss</b> statement to print.</li>
           </ul>
-          <p><b>Print or PDF</b> prints the report. In the desktop app it saves a PDF and opens it; in a browser, choose <i>Save as PDF</i> as the printer. <b>Excel</b> saves the same figures as a workbook with one sheet per table.</p>
-          <figure><img src="img/reports.png" alt="The Reports page with a profit and loss table." /></figure>
+          <p><b>Print or PDF</b> prints the report. In the desktop app it saves a PDF and opens it; in a browser, choose <i>Save as PDF</i> as the printer. <b>Excel</b> saves the figures as a workbook with one sheet per table.</p>
+          <figure><img src="img/reports.png" alt="The Reports page with summary figures and the income and running costs chart." /></figure>
           <p class="tip">If your farm year does not start in January, set <b>Settings → Farm year starts in</b>. Years in every period list then follow your farm year, for example <i>2026–27</i>.</p>
         </section>
 
@@ -186,7 +201,7 @@
           <h3>Importing a spreadsheet</h3>
           <p>In <b>Records</b>, choose <b>Import</b> and pick an Excel (.xlsx) or CSV file.</p>
           <ul>
-            <li><b>Straight from the ryanbarnal.com farm tracker</b>: <b>Settings → Import from the farm tracker</b>. Sign in with the email you use for the tracker, pick your farm (or one shared with you), and its records and lists are copied into a farm of their own. Your tracker is not changed, and importing again later brings in new and changed records without doubling them.</li>
+            <li><b>From the ryanbarnal.com farm tracker</b>: nothing to do. Your farm, records, lists and partners were moved into Uma Farm for you; sign in with the same email.</li>
             <li><b>Workbooks from the ryanbarnal.com farm tracker</b> (with <i>Expenses</i> and <i>Income</i> sheets) are recognised and imported in one step, crops and cycles included.</li>
             <li><b>Any other spreadsheet</b>: choose the sheet and the header row, then match each field (date, crop, category, amount…) to a column. Uma Farm guesses the matches from the column names. Rows without a date or amount are skipped. If there is no column saying cost or income, choose whether the rows are costs or income; negative amounts count as costs.</li>
           </ul>
@@ -207,6 +222,14 @@
           </ol>
           <p>The app syncs straight away, then whenever you make a change and every few minutes. It works offline too: changes wait and are sent when you are back online. If the same record is changed on two devices, the later change is kept. The Sync card in Settings shows when it last synced; <b>Sync now</b> syncs at once and <b>Sign out</b> stops syncing on that device (its records stay on it).</p>
           <p class="tip">In the desktop app, signing in is optional. Without it, records never leave your computer.</p>
+          <h3>Sharing a farm with partners</h3>
+          <p>The owner of a farm can share it by email, in <b>Settings → Sharing</b>:</p>
+          <ul>
+            <li><b>Viewer</b>: can look, print and export, but not change anything.</li>
+            <li><b>Editor</b>: can also add, change and delete records, and change the farm's lists, budget and stock.</li>
+          </ul>
+          <p>Partners sign in with their own email and a one-time PIN, in the web app or the desktop app, and the farm appears for them, marked <i>view only</i> or <i>shared</i>. The owner can change a partner's role or remove them at any time; a partner can also leave. Only the owner can delete the farm or change who has access. These rules are checked on the server, so they can't be got around.</p>
+          <p class="tip">If you used the ryanbarnal.com farm tracker, your farm, records, lists and partners were moved into Uma Farm for you, with the same roles. The tracker's address now opens Uma Farm.</p>
           <h3>Backup</h3>
           <p>Make a backup now and then, and keep it somewhere safe such as a USB stick or cloud drive. Sync is not a backup: deleting a record on one device deletes it everywhere.</p>
           <ul>

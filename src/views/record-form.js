@@ -47,7 +47,7 @@ export async function editRecord(rec = null, preset = {}) {
     ${!isNew && store.state.canEdit ? `<button type="button" class="btn danger sm" data-del style="margin-top:12px">${esc(t('Delete record'))}</button>` : ''}`;
 
   return dialog({
-    title: isNew ? t('Add record') : t('Edit record'),
+    title: isNew ? t('Add record') : store.state.canEdit ? t('Edit record') : t('Record'),
     body,
     ok: store.state.canEdit ? t('Save') : null,
     cancel: store.state.canEdit ? t('Cancel') : t('Close'),

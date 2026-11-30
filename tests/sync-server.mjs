@@ -1,12 +1,13 @@
-// Tests the website's Uma Farm sync code (uma-sync.js) against a real SQLite database that behaves
-// like Cloudflare D1.
+// Tests the website's Uma Farm server code (uma-sync.js) against a real SQLite database that
+// behaves like Cloudflare D1: sign-in, shared farms with owner/editor/viewer roles, the one-time
+// move of farm tracker data and partners, web sessions and the owner's user list.
 //   node tests/sync-server.mjs [path to uma-sync.js]
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const file = process.argv[2] || path.resolve('..', 'RyanBarnal-Website', 'ryanbarnal-website', 'ryanbarnal-website', 'uma-sync.js');
-const { handleUmaApi, handleUmaLinkPage } = await import(pathToFileURL(file).href);
+const { handleUmaApi, handleUmaLinkPage, handleUmaLogin, webSessionEmail, umaAccounts } = await import(pathToFileURL(file).href);
 
 // ---- A D1-shaped wrapper around node:sqlite ----
 function d1(sqlite) {
@@ -25,7 +26,7 @@ function d1(sqlite) {
       try {
         const out = stmts.map((s) => {
           const st = sqlite.prepare(s.sql);
-          return /^\s*(select|.*returning)/is.test(s.sql) ? { results: st.all(...s.args) } : { meta: { changes: Number(st.run(...s.args).changes) } };
+          return /^\s*select/i.test(s.sql) ? { results: st.all(...s.args) } : { meta: { changes: Number(st.run(...s.args).changes) } };
         });
         sqlite.exec('COMMIT');
         return out;
@@ -39,37 +40,45 @@ function d1(sqlite) {
 
 const sqlite = new DatabaseSync(':memory:');
 const env = { FARM_DB: d1(sqlite) };
-// The farm tracker's tables, with one owner's records and a farm shared with another member.
-sqlite.exec(`CREATE TABLE farm_entries (id INTEGER PRIMARY KEY, owner TEXT, date TEXT, season TEXT, crop TEXT, category TEXT, subcategory TEXT, description TEXT, type TEXT, quantity REAL, unit TEXT, unit_price REAL, amount REAL, payment_mode TEXT, paid_from TEXT, party TEXT, notes TEXT);
-  CREATE TABLE farm_lists (owner TEXT PRIMARY KEY, data TEXT);
-  CREATE TABLE farm_shares (owner TEXT, member TEXT, role TEXT);
-  INSERT INTO farm_entries VALUES (1,'maria@example.com','2026-02-01','Cycle 1','Corn','Production Supplies','Fertilizers','Urea','expense',4,'bag',1500,6000,'Cash','Farm Income','','');
-  INSERT INTO farm_entries VALUES (2,'maria@example.com','2026-05-20','Cycle 1','Corn','Harvest Sale','','Corn grain','income',2000,'kg',18,36000,'','','Mill','');
-  INSERT INTO farm_entries VALUES (3,'juan@example.com','2026-03-01','','Farm-wide','Admin & Utilities','Electricity','Bill','expense',null,'',null,800,'','','','');
-  INSERT INTO farm_lists VALUES ('maria@example.com','{"crops":[{"name":"Corn","kind":"cycle"}]}');
-  INSERT INTO farm_shares VALUES ('juan@example.com','maria@example.com','viewer');`);
+// The farm tracker's real tables. Maria shares her farm with Juan (viewer) and Pedro (editor).
+sqlite.exec(`CREATE TABLE farm_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, date TEXT NOT NULL, season TEXT,
+    crop TEXT NOT NULL, category TEXT, description TEXT, type TEXT NOT NULL DEFAULT 'expense', quantity REAL, unit TEXT, amount REAL NOT NULL,
+    batch TEXT, created_at TEXT NOT NULL, updated_at TEXT, created_by TEXT, updated_by TEXT, subcategory TEXT, payment_mode TEXT,
+    paid_from TEXT, party TEXT, notes TEXT, unit_price REAL);
+  CREATE TABLE farm_lists (owner TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);
+  CREATE TABLE farm_shares (owner TEXT NOT NULL, member TEXT NOT NULL, role TEXT NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (owner, member));
+  INSERT INTO farm_entries (owner, date, season, crop, category, subcategory, description, type, quantity, unit, unit_price, amount, payment_mode, paid_from, party, notes, created_at, created_by)
+    VALUES ('maria@example.com','2026-02-01','Cycle 1','Corn','Production Supplies','Fertilizers','Urea','expense',4,'bag',1500,6000,'Cash','Farm Income','Agri store','','2026-02-01T08:00:00.000Z','pedro@example.com');
+  INSERT INTO farm_entries (owner, date, season, crop, category, description, type, quantity, unit, unit_price, amount, party, created_at)
+    VALUES ('maria@example.com','2026-05-20','Cycle 1','Corn','Harvest Sale','Corn grain','income',2000,'kg',18,36000,'Mill','2026-05-21T08:00:00.000Z');
+  INSERT INTO farm_entries (owner, date, season, crop, category, description, type, amount, created_at) VALUES ('juan@example.com','2026-03-01','','Pigs','Feed','Grower','expense',800,'2026-03-01T08:00:00.000Z');
+  INSERT INTO farm_lists VALUES ('maria@example.com','{"crops":[{"name":"Corn","kind":"cycle"}]}','2026-01-01');
+  INSERT INTO farm_shares VALUES ('maria@example.com','juan@example.com','viewer','2026-01-01'), ('maria@example.com','pedro@example.com','editor','2026-01-01');
+  -- Sync data saved by Uma Farm 0.2.x, before shared farms.
+  CREATE TABLE uma_docs (email TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, farm TEXT, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, data TEXT, seq INTEGER NOT NULL, PRIMARY KEY (email, kind, id));
+  INSERT INTO uma_docs VALUES ('maria@example.com','farm','oldfarm01','oldfarm01',10,0,'{"id":"oldfarm01","name":"From 0.2"}',1);
+  INSERT INTO uma_docs VALUES ('maria@example.com','record','oldrec001','oldfarm01',10,0,'{"id":"oldrec001","amount":5}',2);`);
 const trackerRead = async (db, owner) => ({
   entries: sqlite.prepare('SELECT * FROM farm_entries WHERE owner = ? ORDER BY date').all(owner),
   lists: JSON.parse(sqlite.prepare('SELECT data FROM farm_lists WHERE owner = ?').get(owner)?.data || 'null'),
 });
 
 const BASE = 'https://ryanbarnal.com';
-async function api(method, route, { token, body, origin = 'app://uma-farm' } = {}) {
+async function api(method, route, { token, body, origin = 'app://uma-farm', headers = {} } = {}) {
   const req = new Request(`${BASE}/uma-farm/api/${route}`, {
     method,
-    headers: { origin, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
+    headers: { origin, ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const res = await handleUmaApi(req, env, new URL(req.url), trackerRead);
+  const res = await handleUmaApi(req, env, new URL(req.url), trackerRead, async () => {});
   return { status: res.status, headers: res.headers, json: res.status === 204 ? null : await res.json() };
 }
 const page = (title, body) => new Response(`<h1>${title}</h1>${body}`);
-async function confirm(code, email) {
+async function confirm(code, email, origin = BASE) {
   const url = `${BASE}/farm/app/api/uma-link?code=${code}`;
-  const get = await handleUmaLinkPage(new Request(url), env, new URL(url), { email }, page);
-  const shown = await get.text();
-  const post = await handleUmaLinkPage(new Request(url, { method: 'POST', headers: { origin: BASE } }), env, new URL(url), { email }, page);
-  return { shown, done: await post.text() };
+  const shown = await (await handleUmaLinkPage(new Request(url), env, new URL(url), { email }, page)).text();
+  const done = await (await handleUmaLinkPage(new Request(url, { method: 'POST', headers: { origin } }), env, new URL(url), { email }, page)).text();
+  return { shown, done };
 }
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
 async function signIn(email) {
@@ -77,8 +86,15 @@ async function signIn(email) {
   const pending = await api('POST', 'link/claim', { body: { code } });
   const { shown } = await confirm(code, email);
   const got = await api('POST', 'link/claim', { body: { code, device: 'test' } });
-  return { code, pending, shown, got };
+  return { code, pending, shown, got, token: got.json.token };
 }
+const pull = async (token, since = 0) => (await api('POST', 'sync', { token, body: { since, push: [] } })).json;
+const push = async (token, docs, since = 0) => (await api('POST', 'sync', { token, body: { since, push: docs } })).json;
+const tag = (s) => {
+  let h = 0x811c9dc5;
+  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return h.toString(16).padStart(8, '0');
+};
 
 let failed = 0;
 const check = (name, cond, extra = '') => {
@@ -90,76 +106,117 @@ const check = (name, cond, extra = '') => {
 const a = await signIn('maria@example.com');
 check('claim waits until the link is confirmed', a.pending.json.pending === true);
 check('confirm page shows the pairing code', a.shown.includes(a.code.slice(0, 6).toUpperCase()));
-check('confirmed link gives a token', a.got.status === 200 && a.got.json.token && a.got.json.email === 'maria@example.com', JSON.stringify(a.got.json));
-const again = await api('POST', 'link/claim', { body: { code: a.code } });
-check('a link code works only once', again.status === 410);
+check('confirmed link gives a token', a.got.status === 200 && a.token && a.got.json.email === 'maria@example.com');
+check('a link code works only once', (await api('POST', 'link/claim', { body: { code: a.code } })).status === 410);
 const reuse = await confirm(a.code, 'eve@example.com');
 check('a used link cannot be confirmed again by someone else', /already used/i.test(reuse.shown) && /already used/i.test(reuse.done));
-const crossSite = await handleUmaLinkPage(new Request(`${BASE}/farm/app/api/uma-link?code=${newCode()}`, { method: 'POST', headers: { origin: 'https://evil.example' } }), env, new URL(`${BASE}/farm/app/api/uma-link?code=${newCode()}`), { email: 'maria@example.com' }, page);
-check('confirm from another site is blocked', /blocked/i.test(await crossSite.text()));
+const cross = await confirm(newCode(), 'maria@example.com', 'https://evil.example');
+check('confirm from another site is blocked', /blocked/i.test(cross.done));
 check('no token: 401', (await api('GET', 'me')).status === 401);
 check('wrong token: 401', (await api('GET', 'me', { token: 'x'.repeat(43) })).status === 401);
-const A = a.got.json.token;
-check('token works', (await api('GET', 'me', { token: A })).json.email === 'maria@example.com');
-const pre = await api('OPTIONS', 'sync', { origin: 'app://uma-farm' });
-check('CORS preflight allows the desktop app', pre.status === 204 && pre.headers.get('access-control-allow-origin') === 'app://uma-farm');
-const preBad = await api('OPTIONS', 'sync', { origin: 'https://evil.example' });
-check('CORS preflight refuses other sites', !preBad.headers.get('access-control-allow-origin'));
+check('CORS preflight allows the desktop app', (await api('OPTIONS', 'sync')).headers.get('access-control-allow-origin') === 'app://uma-farm');
+check('CORS preflight refuses other sites', !(await api('OPTIONS', 'sync', { origin: 'https://evil.example' })).headers.get('access-control-allow-origin'));
 
-// ---- Sync between two devices of the same person ----
-const B = (await signIn('maria@example.com')).got.json.token;
-const farm = { kind: 'farm', id: 'farm0001', updated: 100, data: { id: 'farm0001', name: 'Maria farm' } };
-const r1 = { kind: 'record', id: 'rec00001', farm: 'farm0001', updated: 100, data: { id: 'rec00001', amount: 50 } };
-let s = await api('POST', 'sync', { token: A, body: { since: 0, push: [farm, r1] } });
-check('device A pushes 2 docs', s.json.accepted === 2 && s.json.docs.length === 2, JSON.stringify(s.json));
-const cursorA = s.json.cursor;
-s = await api('POST', 'sync', { token: B, body: { since: 0, push: [] } });
-check('device B pulls them', s.json.docs.length === 2 && s.json.docs.find((d) => d.id === 'rec00001').data.amount === 50);
-let cursorB = s.json.cursor;
-s = await api('POST', 'sync', { token: B, body: { since: cursorB, push: [{ ...r1, updated: 50, data: { ...r1.data, amount: 1 } }] } });
-check('an older change does not overwrite a newer one', s.json.accepted === 0);
-s = await api('POST', 'sync', { token: B, body: { since: cursorB, push: [{ ...r1, updated: 200, data: { ...r1.data, amount: 75 } }] } });
-check('a newer change wins', s.json.accepted === 1);
-cursorB = s.json.cursor;
-s = await api('POST', 'sync', { token: A, body: { since: cursorA, push: [] } });
-check('device A gets only what changed since it last synced', s.json.docs.length === 1 && s.json.docs[0].data.amount === 75, JSON.stringify(s.json.docs));
-s = await api('POST', 'sync', { token: A, body: { since: s.json.cursor, push: [{ ...r1, updated: 300, deleted: true }] } });
-s = await api('POST', 'sync', { token: B, body: { since: cursorB, push: [] } });
-check('deletions sync', s.json.docs.length === 1 && s.json.docs[0].deleted === true && s.json.docs[0].data === null);
+const M = a.token;
+const J = (await signIn('juan@example.com')).token;
+const P = (await signIn('pedro@example.com')).token;
+const E = (await signIn('eve@example.com')).token;
 
-// ---- Accounts are kept apart ----
-const E = (await signIn('eve@example.com')).got.json.token;
-s = await api('POST', 'sync', { token: E, body: { since: 0, push: [] } });
-check('another account sees none of these docs', s.json.docs.length === 0);
-s = await api('POST', 'sync', { token: E, body: { since: 0, push: [{ ...r1, updated: 999, data: { hacked: true } }] } });
-s = await api('POST', 'sync', { token: B, body: { since: 0, push: [] } });
-check('another account cannot change these docs', !s.json.docs.some((d) => d.data && d.data.hacked));
+// ---- The one-time move from the farm tracker, and from 0.2.x sync ----
+const trkFarm = `trk-farm-${tag('maria@example.com')}`;
+let m = await pull(M);
+check('sync answers with version 2', m.epoch === 2);
+const mFarm = m.docs.find((d) => d.id === trkFarm);
+check('the tracker became a farm, owned by Maria', mFarm && mFarm.data.importedFrom === 'maria@example.com' && mFarm.data.currency === 'PHP' && m.farms.find((f) => f.id === trkFarm)?.role === 'owner', JSON.stringify(m.farms));
+const rec = m.docs.find((d) => d.id === `trk-${tag('maria@example.com')}-1`);
+check('tracker records came over with cycle, item and payment', rec && rec.farm === trkFarm && rec.data.cycle === 'Cycle 1' && rec.data.sub === 'Fertilizers' && rec.data.amount === 6000 && rec.data.payment === 'Cash' && rec.data.unitPrice === 1500, JSON.stringify(rec?.data));
+check('tracker lists came over', mFarm.data.lists.crops[0].name === 'Corn');
+check('0.2.x sync data is kept, owned by its account', m.docs.some((d) => d.id === 'oldfarm01') && m.docs.some((d) => d.id === 'oldrec001') && m.farms.find((f) => f.id === 'oldfarm01')?.role === 'owner');
+let j = await pull(J);
+check('Juan sees his own tracker farm and Maria’s as a viewer', j.farms.find((f) => f.id === `trk-farm-${tag('juan@example.com')}`)?.role === 'owner' && j.farms.find((f) => f.id === trkFarm)?.role === 'viewer');
+check('…including Maria’s records', j.docs.filter((d) => d.farm === trkFarm && d.kind === 'record').length === 2);
+check('…but not her 0.2.x farm', !j.docs.some((d) => d.farm === 'oldfarm01'));
+let p = await pull(P);
+check('Pedro is an editor of Maria’s farm', p.farms.find((f) => f.id === trkFarm)?.role === 'editor');
+check('Eve sees nothing', (await pull(E)).docs.length === 0);
+
+// ---- Roles ----
+const newRec = (id, farm, updated, data = {}) => ({ kind: 'record', id, farm, updated, data: { id, amount: 1, ...data } });
+let r = await push(J, [newRec('juanrec01', trkFarm, 100)]);
+check('a viewer cannot add records', r.accepted === 0 && r.rejected.length === 1);
+r = await push(P, [newRec('pedrorec1', trkFarm, 100, { amount: 250 })]);
+check('an editor can add records', r.accepted === 1 && r.rejected.length === 0);
+check('the owner gets the editor’s record', (await pull(M, m.cursor)).docs.some((d) => d.id === 'pedrorec1' && d.data.amount === 250));
+r = await push(P, [{ kind: 'farm', id: trkFarm, updated: Date.now(), data: { ...mFarm.data, name: 'Renamed by Pedro' } }]);
+check('an editor can change farm settings and lists', r.accepted === 1);
+r = await push(P, [{ kind: 'farm', id: trkFarm, updated: Date.now() + 5, deleted: true }]);
+check('an editor cannot delete the farm', r.accepted === 0 && r.rejected.length === 1);
+r = await push(E, [newRec('everec001', trkFarm, 100)]);
+check('an outsider cannot add records', r.accepted === 0 && r.rejected.length === 1);
+r = await push(E, [{ kind: 'farm', id: trkFarm, updated: Date.now() + 9, data: { name: 'Mine now' } }]);
+check('an outsider cannot take over a farm by its id', r.accepted === 0 && r.rejected.length === 1);
+r = await push(E, [{ kind: 'farm', id: 'evefarm01', updated: 5, data: { id: 'evefarm01', name: 'Eve farm' } }, newRec(`trk-${tag('maria@example.com')}-1`, 'evefarm01', Date.now() + 99, { amount: 1 })]);
+check('a new farm belongs to whoever creates it', r.farms.find((f) => f.id === 'evefarm01')?.role === 'owner');
+check('a record id from another farm cannot be taken over', (await pull(M)).docs.find((d) => d.id === `trk-${tag('maria@example.com')}-1`).data.amount === 6000);
+
+// ---- Newer wins, deletions ----
+r = await push(P, [newRec('pedrorec1', trkFarm, 50, { amount: 1 })]);
+check('an older change does not overwrite a newer one', r.accepted === 0);
+r = await push(M, [newRec('pedrorec1', trkFarm, 200, { amount: 275 })]);
+check('a newer change wins', r.accepted === 1);
+const before = (await pull(P)).cursor;
+await push(M, [{ kind: 'record', id: 'pedrorec1', farm: trkFarm, updated: 300, deleted: true }]);
+const after = await pull(P, before);
+check('deletions sync to partners', after.docs.length === 1 && after.docs[0].deleted === true);
+
+// ---- Members ----
+let mem = await api('GET', `members?farm=${trkFarm}`, { token: J });
+check('members can see who has access', mem.status === 200 && mem.json.members.length === 3 && mem.json.members[0].role === 'owner');
+check('a viewer cannot share', (await api('POST', 'members', { token: J, body: { farm: trkFarm, email: 'x@example.com', role: 'viewer' } })).status === 403);
+check('an editor cannot share', (await api('POST', 'members', { token: P, body: { farm: trkFarm, email: 'x@example.com', role: 'viewer' } })).status === 403);
+check('the owner shares with Eve as viewer', (await api('POST', 'members', { token: M, body: { farm: trkFarm, email: 'Eve@Example.com', role: 'viewer' } })).status === 200);
+let e = await pull(E);
+check('Eve now sees the farm, as a viewer', e.farms.find((f) => f.id === trkFarm)?.role === 'viewer');
+const fd = await api('POST', 'farm-docs', { token: E, body: { farm: trkFarm } });
+check('a new member gets all of the farm’s records at once', fd.status === 200 && fd.json.docs.some((d) => d.kind === 'farm') && fd.json.docs.filter((d) => d.kind === 'record').length === 2);
+check('…and nothing from farms they are not in', (await api('POST', 'farm-docs', { token: E, body: { farm: 'oldfarm01' } })).status === 403);
+check('Eve the viewer cannot add records', (await push(E, [newRec('everec002', trkFarm, 100)])).accepted === 0);
+await api('POST', 'members', { token: M, body: { farm: trkFarm, email: 'eve@example.com', role: 'editor' } });
+check('after becoming an editor, Eve can', (await push(E, [newRec('everec002', trkFarm, 100)])).accepted === 1);
+check('the owner cannot leave their own farm', (await api('DELETE', 'members', { token: M, body: { farm: trkFarm, email: 'maria@example.com' } })).status === 403);
+check('an editor cannot remove others', (await api('DELETE', 'members', { token: E, body: { farm: trkFarm, email: 'juan@example.com' } })).status === 403);
+check('a member can leave', (await api('DELETE', 'members', { token: E, body: { farm: trkFarm, email: 'eve@example.com' } })).status === 200 && !(await pull(E)).farms.some((f) => f.id === trkFarm));
+await api('DELETE', 'members', { token: M, body: { farm: trkFarm, email: 'pedro@example.com' } });
+p = await pull(P);
+check('a removed partner loses access', !p.farms.some((f) => f.id === trkFarm) && !p.docs.some((d) => d.farm === trkFarm) && (await push(P, [newRec('pedrorec2', trkFarm, 100)])).accepted === 0);
+
+// ---- Deleting a farm ----
+await push(M, [{ kind: 'farm', id: 'oldfarm01', updated: 999, deleted: true }]);
+check('the owner can delete a farm; it leaves everyone’s list', !(await pull(M)).farms.some((f) => f.id === 'oldfarm01'));
 
 // ---- Paging and limits ----
-const many = Array.from({ length: 200 }, (_, i) => ({ kind: 'record', id: `bulk${String(i).padStart(4, '0')}`, farm: 'farm0001', updated: 1000 + i, data: { i } }));
-for (let k = 0; k < 6; k++) await api('POST', 'sync', { token: A, body: { since: 0, push: many.map((d) => ({ ...d, id: d.id + k, updated: d.updated + k * 1000 })) } });
+const many = Array.from({ length: 200 }, (_, i) => newRec(`bulk${String(i).padStart(4, '0')}`, trkFarm, 1000 + i, { i }));
+for (let k = 0; k < 6; k++) await push(M, many.map((d) => ({ ...d, id: d.id + k, data: { ...d.data, id: d.id + k } })));
 let all = [], since = 0, rounds = 0, more = true;
 while (more && rounds < 10) {
-  const r = await api('POST', 'sync', { token: B, body: { since, push: [] } });
-  all.push(...r.json.docs);
-  since = r.json.cursor;
-  more = r.json.more;
+  const x = await pull(J, since);
+  all.push(...x.docs);
+  since = x.cursor;
+  more = x.more;
   rounds++;
 }
-check('large pulls come in pages', rounds === 2 && new Set(all.map((d) => d.id)).size === 1202, `rounds ${rounds}, docs ${all.length}`);
-check('too many changes at once is refused', (await api('POST', 'sync', { token: A, body: { since: 0, push: Array(201).fill(r1) } })).status === 400);
-check('bad ids are ignored', (await api('POST', 'sync', { token: A, body: { since: 0, push: [{ kind: 'record', id: "x'; DROP", updated: 5, data: {} }] } })).json.accepted === 0);
+check('large pulls come in pages', rounds === 2 && all.filter((d) => d.id.startsWith('bulk')).length === 1200, `rounds ${rounds}, docs ${all.length}`);
+check('too many changes at once is refused', (await api('POST', 'sync', { token: M, body: { since: 0, push: Array(201).fill(newRec('x0000000', trkFarm, 1)) } })).status === 400);
+check('bad ids are ignored', (await push(M, [{ kind: 'record', id: "x'; DROP", farm: trkFarm, updated: 5, data: {} }])).accepted === 0);
 
-// ---- Farm tracker import ----
-let t = await api('GET', 'tracker', { token: A });
-check('tracker gives your own records and lists', t.json.entries.length === 2 && t.json.lists.crops[0].name === 'Corn' && t.json.shared.length === 1, JSON.stringify(t.json).slice(0, 200));
-t = await api('GET', 'tracker?farm=juan@example.com', { token: A });
-check('tracker gives a farm shared with you', t.status === 200 && t.json.entries.length === 1 && t.json.owner === 'juan@example.com');
-t = await api('GET', 'tracker?farm=juan@example.com', { token: E });
-check('tracker refuses a farm not shared with you', t.status === 403);
+// ---- Farm tracker endpoint (still there for the app's import) ----
+let tr = await api('GET', 'tracker', { token: M });
+check('tracker gives your own records and lists', tr.json.entries.length === 2 && tr.json.shared.length === 0);
+tr = await api('GET', 'tracker?farm=maria@example.com', { token: J });
+check('tracker gives a farm shared with you', tr.status === 200 && tr.json.entries.length === 2);
+check('tracker refuses a farm not shared with you', (await api('GET', 'tracker?farm=maria@example.com', { token: E })).status === 403);
 
 // ---- Web app sign-in (email and one-time PIN in front of /uma-farm/app/) ----
-const { handleUmaLogin, webSessionEmail, umaAccounts } = await import(pathToFileURL(file).href);
 const mails = [];
 const notify = async (subject) => mails.push(subject);
 const loginUrl = `${BASE}/farm/app/api/uma-login?return=${encodeURIComponent('/uma-farm/app/')}`;
@@ -172,28 +229,24 @@ check('sign-in never sends you to another site', res.headers.get('location') ===
 check('the site knows who the cookie belongs to', (await webSessionEmail(new Request(`${BASE}/uma-farm/app/`, { headers: { cookie } }), env)) === 'ana@example.com');
 check('no cookie, no session', (await webSessionEmail(new Request(`${BASE}/uma-farm/app/`), env)) === '');
 check('the owner is emailed once, for a new user', mails.length === 1 && mails[0].includes('ana@example.com'), JSON.stringify(mails));
-const sess = async (headers) => {
-  const req = new Request(`${BASE}/uma-farm/api/session`, { headers });
-  const r = await handleUmaApi(req, env, new URL(req.url), trackerRead, notify);
-  return { status: r.status, json: await r.json() };
-};
-check('session needs the app header', (await sess({ cookie })).status === 401);
-const web = await sess({ cookie, 'x-uma-app': '1' });
+check('session needs the app header', (await api('GET', 'session', { headers: { cookie } })).status === 401);
+const web = await api('GET', 'session', { headers: { cookie, 'x-uma-app': '1' } });
 check('the web app gets a sync token from its cookie', web.status === 200 && web.json.email === 'ana@example.com' && !!web.json.token);
-check('that token syncs', (await api('POST', 'sync', { token: web.json.token, body: { since: 0, push: [] } })).status === 200);
-const logoutReq = new Request(`${BASE}/uma-farm/api/logout`, { method: 'POST', headers: { cookie, 'x-uma-app': '1', authorization: `Bearer ${web.json.token}` } });
-const out = await handleUmaApi(logoutReq, env, new URL(logoutReq.url), trackerRead, notify);
+const out = await api('POST', 'logout', { token: web.json.token, headers: { cookie, 'x-uma-app': '1' } });
 check('web sign-out clears the cookie', out.status === 200 && /Max-Age=0/.test(out.headers.get('set-cookie') || ''));
 check('…ends the session', (await webSessionEmail(new Request(`${BASE}/uma-farm/app/`, { headers: { cookie } }), env)) === '');
 check('…and the sync token', (await api('GET', 'me', { token: web.json.token })).status === 401);
+
+// ---- The owner's user list ----
 const list = await umaAccounts(env.FARM_DB);
 const maria = list.find((u) => u.email === 'maria@example.com');
-check('the owner’s list shows each user, with devices and records', list.length === 3 && maria && maria.devices >= 1 && maria.records > 1000 && maria.farms === 1, JSON.stringify(list.map((u) => [u.email, u.devices, u.farms, u.records])));
+const juan = list.find((u) => u.email === 'juan@example.com');
+check('the owner’s list shows each user with farms, roles and records', maria && maria.farms === 1 && maria.records > 1200 && juan && juan.farms === 2 && /viewer/.test(juan.roles), JSON.stringify(list.map((u) => [u.email, u.farms, u.roles, u.records])));
 
 // ---- Signing out ----
-await api('DELETE', 'token', { token: B });
-check('signed-out token stops working', (await api('GET', 'me', { token: B })).status === 401);
-check('other devices stay signed in', (await api('GET', 'me', { token: A })).status === 200);
+await api('DELETE', 'token', { token: P });
+check('signed-out token stops working', (await api('GET', 'me', { token: P })).status === 401);
+check('other devices stay signed in', (await api('GET', 'me', { token: M })).status === 200);
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

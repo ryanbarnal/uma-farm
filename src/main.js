@@ -8,6 +8,7 @@ import * as sync from './sync.js';
 import dashboard from './views/dashboard.js';
 import records from './views/records.js';
 import crops from './views/crops.js';
+import livestock from './views/livestock.js';
 import reports from './views/reports.js';
 import budget from './views/budget.js';
 import stock from './views/stock.js';
@@ -19,7 +20,8 @@ import { editRecord } from './views/record-form.js';
 const ROUTES = {
   dashboard: { view: dashboard, label: 'Dashboard', icon: 'home', tab: true },
   records: { view: records, label: 'Records', icon: 'list', tab: true },
-  crops: { view: crops, label: 'Crops and animals', short: 'Crops', icon: 'sprout', tab: true },
+  crops: { view: crops, label: 'Crops', icon: 'sprout', tab: true },
+  livestock: { view: livestock, label: 'Livestock', icon: 'cow', tab: true },
   reports: { view: reports, label: 'Reports', icon: 'chart', tab: true },
   budget: { view: budget, label: 'Budget', icon: 'target' },
   stock: { view: stock, label: 'Inventory', icon: 'box' },
@@ -35,6 +37,14 @@ function route() {
   return { name: ROUTES[name] ? name : 'dashboard', arg: rest.join('/') };
 }
 
+// A note above every page on a farm someone shared with you.
+function roleNote() {
+  const n = $('#role-note');
+  const role = store.state.role;
+  n.hidden = role === 'owner';
+  n.textContent = role === 'viewer' ? t('View only: {o} shared this farm with you. You can look, print and export, but not change it.', { o: store.state.owner || t('the owner') }) : role === 'editor' ? t('Shared farm: {o} owns it. You can add and change records.', { o: store.state.owner || t('the owner') }) : '';
+}
+
 function renderNav(active) {
   const link = (k, r, short) =>
     `<a href="#/${k}"${k === active ? ' aria-current="page"' : ''}>${icon(r.icon)}<span>${esc(t(short && r.short ? r.short : r.label))}</span></a>`;
@@ -44,8 +54,8 @@ function renderNav(active) {
     .map(([k, r]) => link(k, r, true))
     .join('');
   $('#farm-select').innerHTML =
-    options(store.state.farms.map((f) => ({ value: f.id, label: f.name })), store.state.farm.id) +
-    (store.state.canEdit ? `<option value="__new">${esc(t('+ New farm…'))}</option>` : '');
+    options(store.state.farms.map((f) => ({ value: f.id, label: f.name + ({ viewer: ' · ' + t('view only'), editor: ' · ' + t('shared') }[store.state.roleOf(f.id)] || '') })), store.state.farm.id) +
+    (store.state.licensed ? `<option value="__new">${esc(t('+ New farm…'))}</option>` : '');
 }
 
 async function render() {
@@ -53,6 +63,7 @@ async function render() {
   current = name;
   renderNav(name);
   document.title = `${t(ROUTES[name].label)} · Uma Farm`;
+  roleNote();
   const el = $('#view');
   try {
     await ROUTES[name].view(el, arg);
@@ -121,7 +132,7 @@ async function start() {
   // Quick add: "N" anywhere outside a text field.
   document.addEventListener('keydown', async (e) => {
     if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || /input|select|textarea/i.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
-    if (!store.state.canEdit) return toast(t('Activate Uma Farm to add records.'));
+    if (!store.state.canEdit) return toast(store.state.licensed ? t('This farm is view only.') : t('Activate Uma Farm to add records.'));
     editRecord();
   });
 

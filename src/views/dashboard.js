@@ -7,6 +7,7 @@ import { monthChart, chartLegend, fillMonths } from './charts.js';
 import { editRecord } from './record-form.js';
 import { addDemoFarm } from '../demo.js';
 import { helpBar, bindHelp } from './help.js';
+import { totals } from './farm-report.js';
 
 export const kpi = (label, value, sub = '', cls = '') =>
   `<div class="kpi"><div class="label">${esc(label)}</div><div class="value ${cls}">${value}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
@@ -21,6 +22,7 @@ export default function dashboard(el) {
   const pv = ps.find((p) => p.value === prefs.get('period:dash')) || ps[0];
   const recs = inPeriod(records, pv);
   const s = summarise(recs, farm);
+  const tt = totals(recs, farm.lists);
 
   if (!records.length) {
     el.innerHTML = `<div class="page-head"><div><h1>${esc(farm.name)}</h1><p>${esc(t('Welcome to Uma Farm.'))}</p></div><div class="actions">${helpBar()}</div></div>
@@ -50,6 +52,8 @@ export default function dashboard(el) {
       ${kpi(t('Income'), money(s.income))}
       ${kpi(t('Running costs'), money(s.running), esc(t('Crops and animals {a} · Farm-wide {b}', { a: money(s.direct), b: money(s.shared) })))}
       ${kpi(t('Operating profit'), money(s.profit), esc(t('Margin {m}', { m: percent(s.margin) })), s.profit < 0 ? 'neg' : '')}
+      ${kpi(t('Crop profit'), money(tt.cropProfit), esc(t('before farm-wide costs')), tt.cropProfit < 0 ? 'neg' : '')}
+      ${tt.hasLivestock ? kpi(t('Livestock profit'), money(tt.livestockProfit), esc(t('before farm-wide costs')), tt.livestockProfit < 0 ? 'neg' : '') : ''}
       ${kpi(t('Investments'), money(s.capital), esc(t('Land, buildings, machinery, breeding stock')))}
       ${kpi(t('Cash result'), money(s.cash), esc(t('Income minus all spending')), s.cash < 0 ? 'neg' : '')}
     </div>
@@ -59,9 +63,9 @@ export default function dashboard(el) {
     </div>
     <div class="section cols">
       <div>
-        <header class="section-h" style="display:flex;justify-content:space-between;margin-bottom:10px"><h2>${esc(t('Profit by crop and animal group'))}</h2><a class="small muted" href="#/reports">${esc(t('Full report'))}</a></header>
+        <header class="section-h" style="display:flex;justify-content:space-between;margin-bottom:10px"><h2>${esc(t('Profit by crop and livestock'))}</h2><a class="small muted" href="#/reports">${esc(t('Full report'))}</a></header>
         ${s.crops.length ? `<div class="table-wrap"><table><thead><tr><th>${esc(t('Name'))}</th><th class="num">${esc(t('Income'))}</th><th class="num">${esc(t('Profit after shared costs'))}</th></tr></thead><tbody>
-          ${s.crops.slice(0, 8).map((c) => `<tr class="click" data-crop="${esc(c.crop)}"><td>${esc(c.crop)}</td><td class="num">${money(c.income)}</td><td class="num ${c.profitAfter < 0 ? 'neg' : ''}">${money(c.profitAfter)}</td></tr>`).join('')}
+          ${[[t('Crops'), s.crops.filter((c) => c.kind !== 'livestock')], [t('Livestock'), s.crops.filter((c) => c.kind === 'livestock')]].filter(([, rows]) => rows.length).map(([label, rows]) => `<tr class="group-row"><th colspan="3">${esc(label)}</th></tr>` + rows.slice(0, 8).map((c) => `<tr class="click" data-crop="${esc(c.crop)}" data-kind="${c.kind}"><td>${esc(c.crop)}</td><td class="num">${money(c.income)}</td><td class="num ${c.profitAfter < 0 ? 'neg' : ''}">${money(c.profitAfter)}</td></tr>`).join('')).join('')}
         </tbody></table></div>` : `<p class="muted">${esc(t('No crop or animal records in this period.'))}</p>`}
       </div>
       <div>
@@ -83,5 +87,5 @@ export default function dashboard(el) {
   });
   el.querySelector('[data-add]')?.addEventListener('click', () => editRecord());
   el.querySelectorAll('[data-id]').forEach((tr) => tr.addEventListener('click', () => editRecord(records.find((r) => r.id === tr.dataset.id))));
-  el.querySelectorAll('[data-crop]').forEach((tr) => tr.addEventListener('click', () => (location.hash = '#/crops/' + encodeURIComponent(tr.dataset.crop))));
+  el.querySelectorAll('[data-crop]').forEach((tr) => tr.addEventListener('click', () => (location.hash = (tr.dataset.kind === 'livestock' ? '#/livestock/' : '#/crops/') + encodeURIComponent(tr.dataset.crop))));
 }

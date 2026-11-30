@@ -18,6 +18,8 @@ let farm = null; // the open farm
 let records = [];
 let writable = true; // false once a desktop trial has ended
 let dirty = {}; // 'farm:<id>' or 'record:<id>' → { kind, id, farm, at, deleted }
+let roles = {}; // farm id → 'owner' | 'editor' | 'viewer', for farms synced with an account
+let owners = {}; // farm id → owner's email, for farms shared with you
 
 export const state = {
   get farms() {
@@ -29,10 +31,36 @@ export const state = {
   get records() {
     return records;
   },
+  /** Your role on the open farm. Farms only on this device are yours. */
+  get role() {
+    return (farm && roles[farm.id]) || 'owner';
+  },
+  get owner() {
+    return (farm && owners[farm.id]) || '';
+  },
+  roleOf: (id) => roles[id] || 'owner',
+  /** True while the open farm can be changed: the trial or key allows it, and you aren't a viewer. */
   get canEdit() {
+    return writable && state.role !== 'viewer';
+  },
+  /** The trial or key allows changes (e.g. making a new farm of your own). */
+  get licensed() {
     return writable;
   },
 };
+export function setRoles(list) {
+  const r = {};
+  const o = {};
+  for (const f of list) {
+    r[f.id] = f.role;
+    o[f.id] = f.owner;
+  }
+  const changedRoles = JSON.stringify(r) !== JSON.stringify(roles);
+  roles = r;
+  owners = o;
+  set('sync:roles', { roles, owners });
+  if (changedRoles) changed('license');
+}
 export const setWritable = (v) => {
   writable = !!v;
   changed('license');
@@ -66,6 +94,7 @@ const fill = (f) => {
 export async function load() {
   farms = (await get('farms')) || [];
   dirty = (await get('sync:dirty')) || {};
+  ({ roles = {}, owners = {} } = (await get('sync:roles')) || {});
   if (!farms.length) {
     const f = blankFarm();
     farms = [f];
@@ -107,6 +136,9 @@ async function saveRecords() {
 }
 
 function guard() {
+  if (!state.canEdit) throw new Error('read-only');
+}
+function guardLicense() {
   if (!writable) throw new Error('read-only');
 }
 
@@ -119,7 +151,7 @@ export async function updateFarm(fn) {
 }
 
 export async function addFarm(name) {
-  guard();
+  guardLicense();
   const f = blankFarm(name);
   farms.push(f);
   await saveFarms(f);
@@ -128,7 +160,8 @@ export async function addFarm(name) {
 }
 
 export async function deleteFarm(id) {
-  guard();
+  guardLicense();
+  if ((roles[id] || 'owner') !== 'owner') throw new Error('Only the farm’s owner can delete it. You can leave it instead (Settings → Sharing).');
   if (farms.length < 2) return false;
   const recs = (await get('records:' + id)) || [];
   farms = farms.filter((f) => f.id !== id);
@@ -335,6 +368,37 @@ export async function wipeAll() {
   }
 }
 
+/** A farm you no longer have access to, or that its owner deleted: removed from this device only. */
+export async function removeLocalFarm(id) {
+  const recs = (await get('records:' + id)) || [];
+  farms = farms.filter((f) => f.id !== id);
+  for (const k of Object.keys(dirty)) if (dirty[k].farm === id) delete dirty[k];
+  for (const r of recs) delete dirty['record:' + r.id];
+  delete roles[id];
+  await del('records:' + id);
+  if (!farms.length) farms = [blankFarm()];
+  await set('farms', farms);
+  await set('sync:dirty', dirty);
+  if (!farm || farm.id === id || !farms.some((f) => f.id === farm.id)) await open(farms[0].id);
+  else changed('farm');
+}
+
+/** Undo changes the server refused (your role changed): the server's copy replaces this device's. */
+export async function replaceFromServer(farmId, docs, refusedIds) {
+  const ids = new Set(docs.map((d) => d.id));
+  for (const id of refusedIds) delete dirty['record:' + id], delete dirty['farm:' + id];
+  await applyRemote(docs, { force: true });
+  const list = await readRecords(farmId);
+  const gone = refusedIds.filter((id) => !ids.has(id));
+  if (gone.length) {
+    const keep = list.filter((r) => !gone.includes(r.id));
+    if (farm && farm.id === farmId) records = keep;
+    await set('records:' + farmId, keep);
+  }
+  await set('sync:dirty', dirty);
+  changed('farm');
+}
+
 export async function forgetSyncChanges() {
   dirty = {};
   await set('sync:dirty', dirty);
@@ -344,10 +408,10 @@ export async function forgetSyncChanges() {
  * Merges docs from other devices. For each farm and record the newer change wins, and a change
  * made here that hasn't been sent yet is kept when it is newer. Works even when the trial has ended.
  */
-export async function applyRemote(docs) {
+export async function applyRemote(docs, { force = false } = {}) {
   const touched = new Map(); // farmId → records array to save
   let farmsChanged = false;
-  const localAt = (kind, id, current) => Math.max(current || 0, dirty[`${kind}:${id}`]?.at || 0);
+  const localAt = (kind, id, current) => (force ? -1 : Math.max(current || 0, dirty[`${kind}:${id}`]?.at || 0));
   // Farms first, so records have somewhere to go.
   for (const d of [...docs].sort((a, b) => (a.kind === 'farm' ? -1 : 0) - (b.kind === 'farm' ? -1 : 0))) {
     if (d.kind === 'farm') {

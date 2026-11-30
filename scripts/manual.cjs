@@ -31,7 +31,11 @@ require('../electron/main.cjs');
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function shot(win, name, rect) {
-  await wait(700);
+  // Wait until the new page has actually been painted, or the capture can show the previous one.
+  await wait(900);
+  await win.webContents.executeJavaScript('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 300))))');
+  win.webContents.invalidate();
+  await wait(400);
   for (let i = 0; i < 3; i++) {
     try {
       const img = await win.webContents.capturePage(rect);
