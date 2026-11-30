@@ -6,7 +6,9 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-export const today = () => new Date().toISOString().slice(0, 10);
+/** YYYY-MM-DD in the device's own time zone (toISOString would give the UTC date). */
+export const isoDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const today = () => isoDate();
 export const num = (v) => {
   const n = Number(String(v ?? '').replace(/[^0-9.\-]/g, ''));
   return Number.isFinite(n) ? n : 0;

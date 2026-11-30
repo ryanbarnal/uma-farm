@@ -106,7 +106,7 @@ function status() {
   }
   const used = Math.max(0, s.last - s.start);
   const daysLeft = Math.max(0, TRIAL_DAYS - Math.floor(used / DAY));
-  if (daysLeft > 0) return { state: 'trial', daysLeft, endsOn: new Date(s.start + TRIAL_DAYS * DAY).toISOString().slice(0, 10), trialDays: TRIAL_DAYS };
+  if (daysLeft > 0) return { state: 'trial', daysLeft, endsOn: new Date(s.start + TRIAL_DAYS * DAY).toLocaleDateString('en-CA'), trialDays: TRIAL_DAYS };
   return { state: 'expired', trialDays: TRIAL_DAYS };
 }
 

@@ -14,6 +14,7 @@ export default function settings(el) {
       <a class="btn" href="#/budget">${icon('target')}${esc(t('Budget'))}</a>
       <a class="btn" href="#/stock">${icon('box')}${esc(t('Inventory'))}</a>
       <a class="btn" href="#/lists">${icon('tags')}${esc(t('Lists'))}</a>
+      <a class="btn" href="#/tools">${icon('calendar')}${esc(t('Farm tools'))}</a>
     </div>
 
     <form class="card" id="farm-form">
@@ -56,7 +57,7 @@ export default function settings(el) {
       <p>Uma Farm ${esc(platform.version)} · ${esc(t('Created by Ryan Ocbina Barnal'))}</p>
       <p class="muted small">${esc(t('Farm cost and profit tracker. Free on the web; the desktop app has a 30-day trial.'))}</p>
       <div class="actions"><a class="btn" href="https://ryanbarnal.com/tech/uma-farm/manual/" target="_blank" rel="noopener">${icon('book')}${esc(t('User manual'))}</a>
-        <a class="btn" href="https://ryanbarnal.com/farm/tools/" target="_blank" rel="noopener">${icon('calendar')}${esc(t('Free farm tools'))}</a></div>
+        <a class="btn" href="#/tools">${icon('calendar')}${esc(t('Farm tools'))}</a></div>
     </div>`;
 
   el.querySelector('#farm-form').addEventListener('submit', async (e) => {

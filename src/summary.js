@@ -1,6 +1,6 @@
 // The numbers behind the dashboard and reports.
 import { classify, cropKind, quarterOf } from './lists.js';
-import { sum, groupBy } from './util.js';
+import { sum, groupBy, isoDate } from './util.js';
 import { t } from './i18n.js';
 import { toAreaUnit } from './format.js';
 
@@ -13,20 +13,20 @@ export function periods(records, yearStart = 1) {
   };
   const years = [...new Set(records.map((r) => fy(r.date)))].sort((a, b) => b - a);
   const now = new Date();
-  const thisFy = fy(now.toISOString().slice(0, 10));
+  const thisFy = fy(isoDate(now));
   if (!years.includes(thisFy)) years.unshift(thisFy);
   const label = (y) => (yearStart > 1 ? `${y}–${String(y + 1).slice(2)}` : String(y));
   const range = (y) => {
     const m = String(yearStart).padStart(2, '0');
     const from = `${y}-${m}-01`;
     const end = new Date(y + 1, yearStart - 1, 0);
-    return { from, to: end.toISOString().slice(0, 10) };
+    return { from, to: isoDate(end) };
   };
   const ago = new Date(now);
   ago.setFullYear(now.getFullYear() - 1);
   return [
     ...years.map((y) => ({ value: `y${y}`, label: label(y), ...range(y) })),
-    { value: 'last12', label: t('Last 12 months'), from: ago.toISOString().slice(0, 10), to: now.toISOString().slice(0, 10) },
+    { value: 'last12', label: t('Last 12 months'), from: isoDate(ago), to: isoDate(now) },
     { value: 'all', label: t('All time'), from: '0000-01-01', to: '9999-12-31' },
   ];
 }

@@ -12,6 +12,7 @@ import budget from './views/budget.js';
 import stock from './views/stock.js';
 import listsView from './views/lists.js';
 import settings, { newFarm } from './views/settings.js';
+import tools from './views/tools.js';
 import { editRecord } from './views/record-form.js';
 
 const ROUTES = {
@@ -22,6 +23,7 @@ const ROUTES = {
   budget: { view: budget, label: 'Budget', icon: 'target' },
   stock: { view: stock, label: 'Inventory', icon: 'box' },
   lists: { view: listsView, label: 'Lists', icon: 'tags' },
+  tools: { view: tools, label: 'Farm tools', icon: 'calendar' },
   settings: { view: settings, label: 'Settings', icon: 'settings', tab: true, short: 'More' },
 };
 

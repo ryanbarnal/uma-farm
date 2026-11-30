@@ -1,5 +1,5 @@
 // A plain SVG bar chart: income (dark) beside running costs (light), one pair per month.
-import { esc } from '../util.js';
+import { esc, today } from '../util.js';
 import { compact, monthName } from '../format.js';
 import { t } from '../i18n.js';
 
@@ -30,7 +30,7 @@ export const chartLegend = () =>
 export function fillMonths(months, from, to) {
   if (!months.length) return months;
   const start = from && from > '0000-01-01' ? from.slice(0, 7) : months[0].key;
-  const end = to && to < '9999-12-31' ? (to.slice(0, 7) < new Date().toISOString().slice(0, 7) ? to.slice(0, 7) : new Date().toISOString().slice(0, 7)) : months[months.length - 1].key;
+  const end = to && to < '9999-12-31' ? (to.slice(0, 7) < today().slice(0, 7) ? to.slice(0, 7) : today().slice(0, 7)) : months[months.length - 1].key;
   const map = new Map(months.map((m) => [m.key, m]));
   const out = [];
   let [y, m] = start.split('-').map(Number);

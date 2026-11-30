@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Farm Tools · Uma Farm</title>
+    <meta name="description" content="Free farm tools: a planting calendar fitted to your climate, seed, fertilizer, crop budget and break-even, feed, due date and pasture stocking calculators." />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+  </head>
+  <body>
+    <div class="tools-page">
+      <header class="tools-top">
+        <a class="brand" href="./"><img src="../mark.svg" alt="" width="26" height="26" class="mark" /><span>Uma <b>Farm</b> · Tools</span></a>
+        <div class="actions">
+          <select id="units" aria-label="Units"><option value="metric">Metric</option><option value="imperial">Imperial</option></select>
+          <select id="currency" aria-label="Currency"></select>
+        </div>
+      </header>
+      <main id="view"></main>
+      <div class="tools-cta card">
+        <div><h2>Track every cost and sale</h2><p class="muted" style="margin:4px 0 0">Uma Farm shows profit per crop, animal group and season. Free on the web.</p></div>
+        <a class="btn primary" href="../">Open Uma Farm</a>
+      </div>
+      <p class="small muted" style="margin-top:18px">Uma Farm · Created by Ryan Ocbina Barnal · Climate data: Open-Meteo</p>
+    </div>
+    <script type="module" src="/src/tools-page.js"></script>
+  </body>
+</html>

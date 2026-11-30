@@ -9,8 +9,15 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig(({ mode }) => ({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { target: 'es2022', outDir: mode === 'desktop' ? 'dist-desktop' : 'dist', emptyOutDir: true },
-  server: { port: 5178 },
+  build: {
+    target: 'es2022',
+    outDir: mode === 'desktop' ? 'dist-desktop' : 'dist',
+    emptyOutDir: true,
+    // The web build also has the standalone farm tools page at tools/.
+    rollupOptions: { input: mode === 'desktop' ? { main: 'index.html' } : { main: 'index.html', tools: 'tools/index.html' } },
+  },
+  // Polling, because file-change events don't arrive from network or mapped drives (Z:).
+  server: { port: 5178, watch: { usePolling: true, interval: 300 } },
   plugins: [
     VitePWA({
       disable: mode === 'desktop',
