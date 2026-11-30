@@ -31,6 +31,7 @@ spreadsheet import (CSV, Excel, and workbooks from the old ryanbarnal.com farm t
 | `npm run dist:keymaker` | Build the Key Maker as its own app into `release/keymaker/` |
 | `npm run license -- issue --name "Name" --email a@b.c` | Make a key from the command line |
 | `npm run brand` | Rebuild every logo and icon file from `scripts/make-brand.mjs` |
+| `npm run manual` | Retake the manual's screenshots from the real app and make `docs/Uma-Farm-User-Manual.pdf` |
 
 ## Releasing a new version
 
@@ -63,6 +64,9 @@ electron/     desktop shell: window, trial and key check, auto-update
 keymaker/     Key Maker app and the key signing code
 scripts/      logo builder, key command line
 branding/     logo files; build/ has the app icons and installer licence
+manual/       user manual page (in both builds; F1 in the desktop app); pictures in public/manual/img
+tools/        standalone farm tools page (web build)
+docs/         the manual as a PDF
 tests/        npm test
 ```
 

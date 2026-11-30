@@ -5,3 +5,4 @@ release/
 *.pem
 *private*key*
 .claude/
+/uma-farm/

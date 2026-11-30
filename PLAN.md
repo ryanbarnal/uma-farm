@@ -47,11 +47,11 @@ uma-farm/
 
 1. Logos: done (option 4)
 2. App core: done (dashboard, records, crops, reports, budget, inventory, lists, settings, import/export, backup)
-3. Web build and website pages (product page, farm tools, app)
+3. Web build: done (app, farm tools at tools/, manual at manual/). Website copies dist/ to /uma-farm/app/
 4. Desktop: done. Windows installer built locally; Mac and Linux via GitHub Actions on a version tag
 5. Key Maker: done (Electron app + command line)
 6. Sync API plus import from the old tracker
-7. User manual, tests, first GitHub release
+7. User manual (web, desktop F1, PDF), tests, first GitHub release (v0.1.0): done
 
 ## Still to settle
 

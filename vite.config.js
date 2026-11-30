@@ -13,8 +13,8 @@ export default defineConfig(({ mode }) => ({
     target: 'es2022',
     outDir: mode === 'desktop' ? 'dist-desktop' : 'dist',
     emptyOutDir: true,
-    // The web build also has the standalone farm tools page at tools/.
-    rollupOptions: { input: mode === 'desktop' ? { main: 'index.html' } : { main: 'index.html', tools: 'tools/index.html' } },
+    // Both builds carry the user manual (manual/); the web build also has the standalone farm tools page (tools/).
+    rollupOptions: { input: mode === 'desktop' ? { main: 'index.html', manual: 'manual/index.html' } : { main: 'index.html', tools: 'tools/index.html', manual: 'manual/index.html' } },
   },
   // Polling, because file-change events don't arrive from network or mapped drives (Z:).
   server: { port: 5178, watch: { usePolling: true, interval: 300 } },

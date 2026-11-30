@@ -36,6 +36,10 @@ function createWindow() {
   });
   win.loadURL(ORIGIN + 'index.html');
   win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(ORIGIN + 'manual/')) {
+      openManual(url.slice(ORIGIN.length));
+      return { action: 'deny' };
+    }
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -48,6 +52,36 @@ function createWindow() {
   win.on('closed', () => (win = null));
 }
 
+// The user manual ships inside the app, so it works offline. One window, reused.
+let manualWin = null;
+function openManual(page = 'manual/index.html') {
+  const url = ORIGIN + (page.endsWith('/') ? page + 'index.html' : page);
+  if (manualWin) {
+    manualWin.loadURL(url);
+    return manualWin.focus();
+  }
+  manualWin = new BrowserWindow({
+    width: 1100,
+    height: 820,
+    title: 'Uma Farm User Manual',
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true },
+  });
+  manualWin.loadURL(url);
+  manualWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  manualWin.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith(ORIGIN)) {
+      e.preventDefault();
+      if (/^https?:/.test(url)) shell.openExternal(url);
+    }
+  });
+  manualWin.on('closed', () => (manualWin = null));
+}
+
 function menu() {
   const template = [
     ...(isMac ? [{ role: 'appMenu' }] : []),
@@ -58,7 +92,7 @@ function menu() {
     {
       role: 'help',
       submenu: [
-        { label: 'User manual', click: () => shell.openExternal('https://ryanbarnal.com/tech/uma-farm/manual/') },
+        { label: 'User manual', accelerator: 'F1', click: () => openManual() },
         { label: 'Uma Farm website', click: () => shell.openExternal('https://ryanbarnal.com/tech/uma-farm/') },
       ],
     },

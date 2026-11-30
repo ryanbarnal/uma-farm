@@ -23,15 +23,15 @@ export async function editRecord(rec = null, preset = {}) {
     <input type="hidden" name="type" value="${esc(r.type)}">
     <div class="grid">
       <label class="field"><span>${esc(t('Date'))}</span><input type="date" name="date" required value="${esc(r.date)}"></label>
-      <label class="field"><span>${esc(t('Crop, animal group or Farm-wide'))}</span>
-        <input name="crop" list="dl-crops" required value="${esc(r.crop || '')}" autocomplete="off" placeholder="${esc(t('Rice'))}"></label>
+      <label class="field"><span>${esc(t('Crop or animal group'))}</span>
+        <input name="crop" list="dl-crops" required value="${esc(r.crop || '')}" autocomplete="off" placeholder="${esc(t('Rice, Pigs or Farm-wide'))}"></label>
       <label class="field"><span data-cycle-label>${esc(t('Cycle or season'))}</span>
         <input name="cycle" list="dl-cycles" value="${esc(r.cycle || '')}" autocomplete="off"></label>
       <label class="field"><span data-cat-label>${esc(t('Category'))}</span>
         <input name="category" list="dl-cats" required value="${esc(r.category || '')}" autocomplete="off"></label>
       <label class="field" data-sub><span>${esc(t('Item'))}</span>
         <input name="sub" list="dl-subs" value="${esc(r.sub || '')}" autocomplete="off"></label>
-      <label class="field wide"><span>${esc(t('Description'))}</span><input name="description" value="${esc(r.description || '')}" placeholder="${esc(t('What was bought or sold'))}"></label>
+      <label class="field span3"><span>${esc(t('Description'))}</span><input name="description" value="${esc(r.description || '')}" placeholder="${esc(t('What was bought or sold'))}"></label>
       <label class="field"><span>${esc(t('Quantity'))}</span><input name="quantity" inputmode="decimal" value="${r.quantity ?? ''}"></label>
       <label class="field"><span>${esc(t('Unit'))}</span><input name="unit" list="dl-units" value="${esc(r.unit || '')}" autocomplete="off"></label>
       <label class="field"><span>${esc(t('Unit price'))} (${esc(currencySymbol())})</span><input name="unitPrice" inputmode="decimal" value="${r.unitPrice ?? ''}"></label>

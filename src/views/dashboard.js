@@ -5,6 +5,7 @@ import { money, percent, date } from '../format.js';
 import { periods, inPeriod, summarise, budgetVsActual, onHand } from '../summary.js';
 import { monthChart, chartLegend, fillMonths } from './charts.js';
 import { editRecord } from './record-form.js';
+import { addDemoFarm } from '../demo.js';
 
 export const kpi = (label, value, sub = '', cls = '') =>
   `<div class="kpi"><div class="label">${esc(label)}</div><div class="value ${cls}">${value}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
@@ -25,8 +26,9 @@ export default function dashboard(el) {
       <div class="empty"><h2>${esc(t('Start with your first record'))}</h2>
       <p>${esc(t('Add a cost or a sale. Uma Farm sorts it into running costs, investments and income, and works out profit per crop, animal group and season.'))}</p>
       ${canEdit ? `<button class="btn primary" data-add>${icon('plus')}${esc(t('Add record'))}</button>` : ''}
-      <p class="small" style="margin-top:14px"><a href="#/records">${esc(t('Or import a spreadsheet'))}</a> · <a href="#/settings">${esc(t('Set currency and units'))}</a></p></div>`;
+      <p class="small" style="margin-top:14px"><a href="#/records">${esc(t('Or import a spreadsheet'))}</a> · <a href="#/settings">${esc(t('Set currency and units'))}</a>${canEdit ? ` · <button type="button" class="link" data-demo>${esc(t('Try a demo farm'))}</button>` : ''}</p></div>`;
     el.querySelector('[data-add]')?.addEventListener('click', () => editRecord());
+    el.querySelector('[data-demo]')?.addEventListener('click', addDemoFarm);
     return;
   }
 

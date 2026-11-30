@@ -1,0 +1,44 @@
+/* The user manual: a quiet reading layout with a contents column. */
+.m-wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1120px; margin: 0 auto; gap: 48px; padding: 0 32px; }
+.m-toc { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 0; }
+.m-toc nav { display: flex; flex-direction: column; gap: 1px; }
+.m-toc nav a { text-decoration: none; color: var(--ink-2); padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+.m-toc nav a:hover { background: var(--hover); }
+.m-toc .brand { padding: 0; }
+.m-body { padding: 32px 0 96px; max-width: 760px; font-size: 15px; line-height: 1.65; }
+.m-cover { padding: 24px 0 32px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.m-cover h1 { font-size: 30px; margin: 14px 0 8px; letter-spacing: -0.02em; }
+.m-cover .lead { font-size: 17px; color: var(--ink-2); }
+.m-body section { padding-top: 28px; scroll-margin-top: 12px; }
+.m-body h2 { font-size: 21px; margin-bottom: 10px; }
+.m-body h3 { font-size: 15px; margin: 20px 0 6px; }
+.m-body p, .m-body li, .m-body dd { color: var(--ink-2); }
+.m-body ul, .m-body ol { padding-left: 22px; margin: 6px 0 12px; }
+.m-body li { margin: 4px 0; }
+.m-body figure { margin: 18px 0 22px; }
+.m-body figure img { width: 100%; border: 1px solid var(--line); border-radius: 10px; display: block; }
+.m-body figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.m-dl dt { font-weight: 600; margin-top: 12px; }
+.m-dl dd { margin: 2px 0 0; }
+.m-table { font-size: 13px; margin: 10px 0 14px; border: 1px solid var(--line); border-radius: 10px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.m-table th { position: static; }
+.m-table tbody tr:last-child td { border-bottom: 0; }
+code, kbd { font: 12.5px ui-monospace, Consolas, monospace; background: var(--hover); border-radius: 4px; padding: 1px 5px; }
+kbd { border: 1px solid var(--line-2); }
+.tip, .warn { padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--ink); background: var(--panel); }
+.warn { border-left-color: var(--neg); }
+@media (max-width: 820px) {
+  .m-wrap { grid-template-columns: 1fr; padding: 0 16px; gap: 0; }
+  .m-toc { position: static; height: auto; border-bottom: 1px solid var(--line); }
+  .m-toc nav { display: none; }
+}
+@media print {
+  .m-wrap { display: block; padding: 0; }
+  .m-body { max-width: none; font-size: 11pt; padding: 0; }
+  .m-body section { break-inside: auto; }
+  .m-body h2 { break-after: avoid; }
+  .m-body figure { break-inside: avoid; }
+  .m-body figure img { max-height: 380px; width: auto; max-width: 100%; }
+  .m-cover { padding-top: 120px; min-height: 40vh; break-after: page; }
+  a { color: inherit; }
+}

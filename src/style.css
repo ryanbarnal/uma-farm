@@ -131,6 +131,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
 .field .hint { font-size: 12px; color: var(--faint); }
 .grid { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 .grid .wide { grid-column: 1 / -1; }
+.grid .span3 { grid-column: 1 / -1; }
+@media (min-width: 860px) { dialog.wide .grid .span3 { grid-column: span 3; } }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .filters .search { position: relative; flex: 1 1 220px; }
 .filters .search input { width: 100%; padding-left: 32px; }
@@ -232,7 +234,7 @@ dialog.dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding:
 button.link { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; cursor: pointer; }
 .place { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; color: var(--ink); padding: 8px 10px; border-radius: 6px; cursor: pointer; }
 .place:hover { background: var(--hover); }
-.filters .search > span { position: absolute; left: 10px; top: 8px; color: var(--faint); }
+.filters .search > span { position: absolute; left: 10px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--faint); }
 .cal table { min-width: 720px; }
 .cal th, .cal td { padding: 6px 8px; }
 .cal td.m, .cal th.m { text-align: center; width: 6.5%; padding: 6px 2px; }

@@ -17,7 +17,8 @@
     "keymaker": "electron keymaker",
     "dist:keymaker": "electron-builder --projectDir keymaker --publish never",
     "brand": "node scripts/make-brand.mjs",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "manual": "npm run build:desktop && electron scripts/manual.cjs shots && electron scripts/manual.cjs shots --expired && npm run build:desktop && electron scripts/manual.cjs pdf && npm run build"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.0",

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>User Manual · Uma Farm</title>
+    <meta name="description" content="How to use Uma Farm, the farm cost and profit tracker: records, crops and animals, reports, budget, inventory, farm tools, backup, and the desktop app's trial and product key." />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="manual">
+    <div class="m-wrap">
+      <aside class="m-toc no-print">
+        <a class="brand" href="../"><img src="../mark.svg" alt="" width="24" height="24" class="mark" /><span>Uma <b>Farm</b></span></a>
+        <p class="small muted" style="margin:6px 0 14px">User manual · version <span data-version></span></p>
+        <nav>
+          <a href="#start">1. Getting started</a>
+          <a href="#ideas">2. How Uma Farm counts</a>
+          <a href="#records">3. Recording costs and sales</a>
+          <a href="#crops">4. Crops and animals</a>
+          <a href="#dashboard">5. Dashboard</a>
+          <a href="#reports">6. Reports</a>
+          <a href="#budget">7. Budget</a>
+          <a href="#inventory">8. Inventory</a>
+          <a href="#lists">9. Lists</a>
+          <a href="#import">10. Import and export</a>
+          <a href="#backup">11. Backup, farms and new computers</a>
+          <a href="#tools">12. Farm tools</a>
+          <a href="#desktop">13. Desktop app: trial, key, updates</a>
+          <a href="#faq">14. Questions and problems</a>
+          <a href="#about">15. Privacy, license, credits</a>
+        </nav>
+        <p class="small" style="margin-top:16px"><a href="#" data-print>Print or save as PDF</a></p>
+      </aside>
+
+      <main class="m-body">
+        <header class="m-cover">
+          <img src="../mark.svg" alt="" width="56" height="56" class="mark" />
+          <h1>Uma Farm user manual</h1>
+          <p class="lead">Record every cost and sale on your farm, and see what each crop, animal group and season really earns.</p>
+          <p class="muted small">Version <span data-version></span> · Created by Ryan Ocbina Barnal</p>
+        </header>
+
+        <section id="start">
+          <h2>1. Getting started</h2>
+          <h3>Web or desktop</h3>
+          <p>Uma Farm comes in two forms with the same screens:</p>
+          <ul>
+            <li><b>Web app</b>, free: open <a href="https://ryanbarnal.com/uma-farm/app/">ryanbarnal.com/uma-farm/app</a> in any modern browser, on a computer, tablet or phone. After the first visit it also works without internet. Your browser can install it like an app: look for <i>Install</i> in the address bar or the browser menu (on a phone, <i>Add to Home screen</i>).</li>
+            <li><b>Desktop app</b> for Windows, Mac and Linux: works fully offline, saves reports straight to PDF and updates itself. It is free for 30 days; after that it needs a product key to add or change records (see <a href="#desktop">section 13</a>).</li>
+          </ul>
+          <p>Records are kept on the device you use. The web app and the desktop app each keep their own records; to move records between them, use a backup file (<a href="#backup">section 11</a>).</p>
+
+          <h3>Installing the desktop app</h3>
+          <p>Download the installer for your computer from the <a href="https://github.com/ryanbarnal/uma-farm/releases/latest">Uma Farm releases page</a>.</p>
+          <table class="m-table">
+            <thead><tr><th>Computer</th><th>File</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Windows 10 or 11</td><td><code>Uma-Farm-…-win-x64.exe</code></td><td>Windows may say <i>Windows protected your PC</i>, because the app is not yet signed with a paid certificate. Choose <b>More info</b>, then <b>Run anyway</b>.</td></tr>
+              <tr><td>Mac with Apple chip (M1 and later)</td><td><code>…-mac-arm64.dmg</code></td><td>Open the file and drag Uma Farm to Applications. The first time, right-click Uma Farm and choose <b>Open</b>, then <b>Open</b> again.</td></tr>
+              <tr><td>Mac with Intel chip</td><td><code>…-mac-x64.dmg</code></td><td>As above.</td></tr>
+              <tr><td>Linux</td><td><code>.AppImage</code> or <code>.deb</code></td><td>AppImage: make it executable and run it. Debian or Ubuntu: open the .deb with your software installer.</td></tr>
+            </tbody>
+          </table>
+
+          <h3>First steps</h3>
+          <ol>
+            <li>Open <b>Settings</b>. Give your farm a name, and check the <b>country</b>, <b>currency</b>, <b>units</b> (metric: hectares and kilograms; imperial: acres and pounds) and the month your <b>farm year starts</b>. Uma Farm guesses these from your device; change them if they are wrong.</li>
+            <li>Open <b>Crops and animals</b> and add what you grow and raise, with the area or number of animals if you know it.</li>
+            <li>Add your first record with <b>Add record</b>.</li>
+          </ol>
+          <p class="tip">Want to look around first? On an empty dashboard choose <b>Try a demo farm</b> (or <b>Settings → Add a demo farm</b>). It adds a separate farm full of sample records. Delete it in Settings when you are done.</p>
+          <figure><img src="img/dashboard.png" alt="The Uma Farm dashboard with income, costs and profit, a monthly chart, and profit by crop." /><figcaption>The dashboard of the demo farm.</figcaption></figure>
+        </section>
+
+        <section id="ideas">
+          <h2>2. How Uma Farm counts</h2>
+          <p>Every record is a <b>cost</b> or a <b>sale or income</b>. Uma Farm sorts costs into three kinds, so profit means the same thing on every farm:</p>
+          <dl class="m-dl">
+            <dt>Running costs of one crop or animal group</dt><dd>Seed, fertilizer, feed, vet care, labor and hired machines used for that crop or group. Recorded under its name, for example <i>Rice</i> or <i>Pigs</i>.</dd>
+            <dt>Farm-wide costs</dt><dd>Running costs shared by the whole farm: fuel for farm visits, the farm vehicle, upkeep, water, electricity, a farm helper. Recorded under <b>Farm-wide</b>. Reports share them out to each crop and animal group in proportion to its own running costs.</dd>
+            <dt>Investments</dt><dd>Things that last for years: land, buildings, wells and irrigation, machinery, breeding stock, pens. Their categories are marked <i>Investment</i> in <a href="#lists">Lists</a>. They are left out of operating profit and shown on their own.</dd>
+          </dl>
+          <p>From these Uma Farm works out:</p>
+          <ul>
+            <li><b>Operating profit</b> = income − running costs (crop and animal costs + farm-wide costs). This tells you whether farming pays.</li>
+            <li><b>Cash result</b> = income − all spending, investments included. This tells you whether money came in or went out.</li>
+            <li><b>Profit after shared costs</b> for each crop and animal group, and per hectare (or acre) and per head when you have entered the area or number of animals.</li>
+          </ul>
+          <h3>Cycles, seasons, batches and years planted</h3>
+          <p>Each record can name a <b>cycle or season</b> (<i>Cycle 1</i>, <i>2026 wet season</i>) for field crops and vegetables, a <b>batch</b> (<i>Batch 2026-A</i>, <i>Breeding herd</i>) for animals, or the <b>year planted</b> (<i>Planted 2019</i>) for trees. Reports show profit for each, so you can compare one season with the next.</p>
+        </section>
+
+        <section id="records">
+          <h2>3. Recording costs and sales</h2>
+          <p>Choose <b>Add record</b> on the dashboard, in Records, or on a crop's page. On a computer you can also press <kbd>N</kbd> anywhere.</p>
+          <figure><img src="img/add-record.png" alt="The Add record form with date, crop, cycle, category, quantity, unit price and amount." /><figcaption>Adding a cost.</figcaption></figure>
+          <ol>
+            <li>Pick <b>Cost</b> or <b>Sale or income</b> at the top.</li>
+            <li><b>Date</b>: the day it was paid or received.</li>
+            <li><b>Crop or animal group</b>: start typing to pick from your list, or type a new name; it is added to your list. For costs shared by the whole farm, choose <b>Farm-wide</b>.</li>
+            <li><b>Cycle or season</b> (or batch, or year planted): suggestions follow the kind of crop or animal.</li>
+            <li><b>Category</b> and <b>Item</b>: for example <i>Production supplies → Fertilizer</i>. For income, the <b>Income type</b>, such as <i>Harvest sale</i>. A note under the form tells you when a category counts as an investment.</li>
+            <li><b>Quantity</b>, <b>Unit</b> and <b>Unit price</b> are optional. Fill in quantity and unit price and the <b>Amount</b> is worked out for you.</li>
+            <li><b>Payment</b>, <b>Paid from</b>, <b>Paid to</b> or <b>Sold to</b>, and <b>Notes</b> are optional.</li>
+            <li>Choose <b>Save</b>.</li>
+          </ol>
+          <p>To change or delete a record, click it in any list. The form opens with <b>Delete record</b> at the bottom.</p>
+          <h3>Finding records</h3>
+          <p>The <b>Records</b> page lists everything, newest first. Search by any word, and filter by period, crop or animal group, kind (crop or animal cost, farm-wide cost, investment, income) and category. The line above the list totals what is shown.</p>
+          <figure><img src="img/records.png" alt="The Records page with search, filters and a list of costs and sales." /></figure>
+        </section>
+
+        <section id="crops">
+          <h2>4. Crops and animals</h2>
+          <p>This page lists each crop and animal group with its income, own costs, share of farm-wide costs and profit, for the period you choose.</p>
+          <ul>
+            <li><b>Add crop or animals</b>: give a name, the kind (crop with seasons or cycles, tree or long-term crop, livestock, shared farm costs, or other), and optionally the <b>area</b> or <b>number of animals</b>. With these, profit is also shown per hectare or acre, or per head.</li>
+            <li>Click a name to open its page: profit by cycle, season or batch, a monthly chart, and where the money went. Click a cycle to see its records.</li>
+            <li><b>Edit</b> renames it everywhere, including in past records.</li>
+          </ul>
+          <figure><img src="img/crop.png" alt="The page for Rice, showing profit per cycle and a breakdown of costs." /><figcaption>A crop's own page.</figcaption></figure>
+        </section>
+
+        <section id="dashboard">
+          <h2>5. Dashboard</h2>
+          <p>The dashboard shows the period you pick at the top right (a year, the last 12 months, or all time):</p>
+          <ul>
+            <li><b>Income</b>, <b>running costs</b>, <b>operating profit</b> with its margin, <b>investments</b> and the <b>cash result</b>.</li>
+            <li>A chart of income and running costs by month.</li>
+            <li>Profit by crop and animal group, and your most recent records.</li>
+            <li><b>Needs attention</b>: budget lines that are 90% used or more, and stock that is running low.</li>
+          </ul>
+        </section>
+
+        <section id="reports">
+          <h2>6. Reports</h2>
+          <p>Pick a period, then read:</p>
+          <ul>
+            <li><b>Profit and loss</b>: income by type, crop and animal costs, farm-wide costs, operating profit, investments by category and the cash result.</li>
+            <li><b>By crop and animal group</b>, with profit per area or per head.</li>
+            <li><b>By cycle, season or batch</b>, with the margin.</li>
+            <li><b>Running costs by category</b>, <b>by quarter</b> and <b>by month</b>.</li>
+          </ul>
+          <p><b>Print or PDF</b> prints the report. In the desktop app it saves a PDF and opens it; in a browser, choose <i>Save as PDF</i> as the printer. <b>Excel</b> saves the same figures as a workbook with one sheet per table.</p>
+          <figure><img src="img/reports.png" alt="The Reports page with a profit and loss table." /></figure>
+          <p class="tip">If your farm year does not start in January, set <b>Settings → Farm year starts in</b>. Years in every period list then follow your farm year, for example <i>2026–27</i>.</p>
+        </section>
+
+        <section id="budget">
+          <h2>7. Budget</h2>
+          <p>Plan what you mean to spend in a year and watch it being used.</p>
+          <ol>
+            <li>Choose the year, then <b>Add budget line</b>.</li>
+            <li>Set the amount, and narrow it down as far as you like: a crop or animal group (or <i>Whole farm</i>), a cycle, and a category (or <i>All categories</i>).</li>
+          </ol>
+          <p>Each line shows what has been spent so far, what is left and a bar of how much is used; it turns red past 100%. <b>Copy last year</b> starts a new year from last year's lines.</p>
+          <figure><img src="img/budget.png" alt="The Budget page with planned, spent and left for each line." /></figure>
+        </section>
+
+        <section id="inventory">
+          <h2>8. Inventory</h2>
+          <p>Keep count of what is in store: seed, feed, fertilizer, chemicals and harvest.</p>
+          <ul>
+            <li><b>Add item</b>: name, unit, the amount you have now, and <b>Warn when at or below</b> to be told when it runs low.</li>
+            <li><b>In</b> and <b>Out</b> record what comes in (bought, harvested) and goes out (used, sold), with a date and a note.</li>
+            <li>Click an item's name to see its history or edit it.</li>
+          </ul>
+          <p>Inventory is a count only: buying stock is still a cost record, and selling it is an income record.</p>
+          <figure><img src="img/inventory.png" alt="The Inventory page with items, amounts on hand and low-stock tags." /></figure>
+        </section>
+
+        <section id="lists">
+          <h2>9. Lists</h2>
+          <p>Lists are the choices offered when you add a record: cost categories and their items, income types, units, payment methods, where money comes from, and people and businesses. New entries are also added as you type them in records.</p>
+          <ul>
+            <li>Click a <b>cost category</b> to rename it (past records follow), edit its items, or mark it as an <b>investment</b>.</li>
+            <li>Remove a choice with × beside it. A category used by records can't be deleted; rename it instead.</li>
+            <li><b>Restore missing defaults</b> brings back any starting choices you removed.</li>
+          </ul>
+        </section>
+
+        <section id="import">
+          <h2>10. Import and export</h2>
+          <h3>Importing a spreadsheet</h3>
+          <p>In <b>Records</b>, choose <b>Import</b> and pick an Excel (.xlsx) or CSV file.</p>
+          <ul>
+            <li><b>Workbooks from the ryanbarnal.com farm tracker</b> (with <i>Expenses</i> and <i>Income</i> sheets) are recognised and imported in one step, crops and cycles included.</li>
+            <li><b>Any other spreadsheet</b>: choose the sheet and the header row, then match each field (date, crop, category, amount…) to a column. Uma Farm guesses the matches from the column names. Rows without a date or amount are skipped. If there is no column saying cost or income, choose whether the rows are costs or income; negative amounts count as costs.</li>
+          </ul>
+          <p>Older .xls files must first be saved as .xlsx in Excel (File → Save As → Excel Workbook).</p>
+          <h3>Exporting</h3>
+          <p>In <b>Records</b>, <b>Export</b> saves the records shown (with your filters) as Excel or CSV. The Excel layout matches the farm tracker's, so it imports back. Reports have their own Excel export (<a href="#reports">section 6</a>).</p>
+        </section>
+
+        <section id="backup">
+          <h2>11. Backup, farms and new computers</h2>
+          <p>Your records are kept on this device only, in the app's own storage. Make a backup now and then, and keep it somewhere safe such as a USB stick or cloud drive.</p>
+          <ul>
+            <li><b>Settings → Save backup</b> saves one file (<code>uma-farm-backup-<i>date</i>.json</code>) with all your farms: records, lists, budgets and inventory.</li>
+            <li><b>Settings → Restore from backup</b> brings them back. Farms in the backup replace the same farms on this device; other farms are kept.</li>
+          </ul>
+          <p class="warn">Clearing your browser's site data, or uninstalling a browser, deletes web app records on that device. Keep a backup.</p>
+          <h3>More than one farm</h3>
+          <p>Each farm has its own records, lists, budget and inventory. Add one with <b>Settings → New farm</b> or the farm menu at the top left, and switch between them there.</p>
+          <h3>Moving to a new computer, or between web and desktop</h3>
+          <ol>
+            <li>On the old device: <b>Settings → Save backup</b>.</li>
+            <li>Copy the file to the new device.</li>
+            <li>On the new device: <b>Settings → Restore from backup</b>.</li>
+            <li>For the desktop app: on the old computer, <b>Settings → Remove key from this computer</b>, then enter your key on the new one.</li>
+          </ol>
+        </section>
+
+        <section id="tools">
+          <h2>12. Farm tools</h2>
+          <p>Free tools under <b>Farm tools</b> in the app, and on the web at <a href="https://ryanbarnal.com/uma-farm/app/tools/">ryanbarnal.com/uma-farm/app/tools</a>. They follow your units and currency, and remember what you typed on this device.</p>
+          <dl class="m-dl">
+            <dt>Planting calendar</dt><dd>Find your town, or choose <i>Use my location</i>. The months to plant and harvest 32 crops are fitted to five years of rain, crop water use and temperature at that place (climate data from Open-Meteo), so the calendar works in both hemispheres and in the tropics. Dry and cold months are shaded. Without a place it shows a general calendar. This tool needs the internet the first time for each place.</dd>
+            <dt>Seed and plants</dt><dd>Seed to buy for an area at a seed rate, with extra for germination, and how many plants a row and plant spacing gives.</dd>
+            <dt>Fertilizer</dt><dd>Enter what the crop needs in nitrogen (N), phosphate (P₂O₅) and potash (K₂O), or start from the crop's typical figures, and pick your products. It works out how much of each to buy, counting the nitrogen already in DAP or MAP, the number of bags, and the cost.</dd>
+            <dt>Crop budget and break-even</dt><dd>Area, expected yield and price, and your cost lines give sales, profit, the <b>break-even price</b> (the lowest price that covers costs) and the <b>break-even yield</b>.</dd>
+            <dt>Feed</dt><dd>Daily feed per animal and for the group, for a number of days, from live weight and intake, adjusted for the feed's dry matter. Add the price to see the cost.</dd>
+            <dt>Due dates</dt><dd>Expected birth or hatching date, and the days to watch, for cattle, buffalo, pigs, goats, sheep, horses, rabbits, and chicken, duck, turkey, quail and goose eggs.</dd>
+            <dt>Pasture stocking</dt><dd>How many animals a pasture can carry for a number of days, from the forage it grows and the share you let animals eat.</dd>
+          </dl>
+          <figure><img src="img/tools-calendar.png" alt="The planting calendar fitted to the climate of a chosen town." /></figure>
+          <p class="tip">The figures are typical starting points. Seed packets, product labels, soil tests and your local agriculture office know your conditions better.</p>
+        </section>
+
+        <section id="desktop">
+          <h2>13. Desktop app: trial, product key and updates</h2>
+          <h3>The 30-day trial</h3>
+          <p>The desktop app works fully for 30 days from the first time you open it. A reminder appears in the last week. After the trial your records stay safe and you can still <b>view, print and export</b> them; adding and changing records needs a product key.</p>
+          <figure><img src="img/trial-ended.png" alt="The banner shown when the trial has ended, with buttons to enter or buy a key." /></figure>
+          <h3>Getting and entering a product key</h3>
+          <ol>
+            <li>Buy a key from the <a href="https://ryanbarnal.com/tech/uma-farm/">Uma Farm page</a>. It arrives by email and starts with <code>UMA1-</code>.</li>
+            <li>In Uma Farm, choose <b>Enter product key</b> (on the banner, or <b>Settings → Product key</b>).</li>
+            <li>Paste the whole key and choose <b>Activate</b>.</li>
+          </ol>
+          <p>A key is for one person on up to 3 computers, and does not expire. Keys are checked on your computer, with no internet needed. Keep the email: you need the key again if you reinstall or change computers. To move a key, choose <b>Settings → Remove key from this computer</b> on the old one first.</p>
+          <h3>Updates</h3>
+          <ul>
+            <li><b>Windows and Linux (AppImage)</b>: new versions download in the background. When one is ready, a note offers <b>Restart now</b>; otherwise it installs the next time you close Uma Farm.</li>
+            <li><b>Mac</b>: the app tells you when a new version is out and opens the download page.</li>
+            <li>To check yourself: <b>Settings → Check for updates</b>.</li>
+          </ul>
+          <p>The web app updates itself too: when a new version is ready it offers <b>Reload</b>.</p>
+        </section>
+
+        <section id="faq">
+          <h2>14. Questions and problems</h2>
+          <dl class="m-dl">
+            <dt>Where are my records stored?</dt><dd>On your device only. In the web app, in your browser's storage for the site; in the desktop app, in Uma Farm's own folder. Nothing is uploaded.</dd>
+            <dt>My records are missing.</dt><dd>Check the farm menu at the top left: you may have another farm open. Check the period filters. If browser data was cleared, restore your latest backup.</dd>
+            <dt>The amounts show the wrong currency, or acres instead of hectares.</dt><dd>Change them in <b>Settings → This farm</b>. Amounts are stored as plain numbers, so changing the currency only changes how they are shown; it does not convert them.</dd>
+            <dt>A cost counts as an investment, but it shouldn't (or the other way round).</dt><dd>In <b>Lists</b>, open its category and tick or untick <i>Counts as an investment</i>. All its records follow.</dd>
+            <dt>The planting calendar says it couldn't load the climate.</dt><dd>It needs the internet the first time for each place. Try again when online; after that the place is remembered.</dd>
+            <dt>Windows or Mac won't open the app.</dt><dd>See the notes in <a href="#start">section 1</a>: the installers are not signed with a paid certificate yet, so the system asks you to confirm the first time.</dd>
+            <dt>"This key is not valid".</dt><dd>Copy the key again from the email, from <code>UMA1-</code> to the last character. Line breaks and spaces are ignored. If it still fails, reply to the email you got the key from.</dd>
+          </dl>
+        </section>
+
+        <section id="about">
+          <h2>15. Privacy, license and credits</h2>
+          <p><b>Privacy.</b> Uma Farm has no account and sends no records anywhere. The planting calendar sends the place you search for, or your location's rounded coordinates, to Open-Meteo to get climate data. The desktop app checks GitHub for updates.</p>
+          <p><b>License.</b> Uma Farm is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License, version 3 or later</a>. The source code is at <a href="https://github.com/ryanbarnal/uma-farm">github.com/ryanbarnal/uma-farm</a>. Buying a product key for the desktop app supports its development. Uma Farm is a record-keeping aid, not financial, tax or farming advice, and comes with no warranty.</p>
+          <p><b>Credits.</b> Created by Ryan Ocbina Barnal. Climate and place data: <a href="https://open-meteo.com/">Open-Meteo</a>. Typeface: Inter.</p>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/manual-page.js"></script>
+  </body>
+</html>

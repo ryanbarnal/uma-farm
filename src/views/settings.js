@@ -4,6 +4,7 @@ import * as store from '../store.js';
 import { currencies, countries, monthName } from '../format.js';
 import { platform } from '../platform.js';
 import { setTheme } from '../main.js';
+import { addDemoFarm } from '../demo.js';
 
 export default function settings(el) {
   const { farm, farms, canEdit } = store.state;
@@ -32,7 +33,7 @@ export default function settings(el) {
     <div class="section card">
       <h2 style="margin-bottom:12px">${esc(t('Farms'))}</h2>
       <table><tbody>${farms.map((f) => `<tr><td>${esc(f.name)}${f.id === farm.id ? ` <span class="tag">${esc(t('Open'))}</span>` : ''}</td><td class="num">${f.id !== farm.id ? `<button class="btn sm" data-open="${f.id}">${esc(t('Open'))}</button>` : ''} ${canEdit && farms.length > 1 ? `<button class="btn sm danger" data-del="${f.id}">${esc(t('Delete'))}</button>` : ''}</td></tr>`).join('')}</tbody></table>
-      ${canEdit ? `<button class="btn" data-new style="margin-top:12px">${icon('plus')}${esc(t('New farm'))}</button>` : ''}
+      ${canEdit ? `<div class="actions" style="margin-top:12px"><button class="btn" data-new>${icon('plus')}${esc(t('New farm'))}</button><button class="btn" data-demo>${esc(t('Add a demo farm'))}</button></div>` : ''}
     </div>
 
     <div class="section card">
@@ -56,7 +57,7 @@ export default function settings(el) {
       <h2 style="margin-bottom:6px">${esc(t('About'))}</h2>
       <p>Uma Farm ${esc(platform.version)} · ${esc(t('Created by Ryan Ocbina Barnal'))}</p>
       <p class="muted small">${esc(t('Farm cost and profit tracker. Free on the web; the desktop app has a 30-day trial.'))}</p>
-      <div class="actions"><a class="btn" href="https://ryanbarnal.com/tech/uma-farm/manual/" target="_blank" rel="noopener">${icon('book')}${esc(t('User manual'))}</a>
+      <div class="actions"><a class="btn" href="manual/" target="_blank" rel="noopener">${icon('book')}${esc(t('User manual'))}</a>
         <a class="btn" href="#/tools">${icon('calendar')}${esc(t('Farm tools'))}</a></div>
     </div>`;
 
@@ -84,6 +85,7 @@ export default function settings(el) {
     }),
   );
   el.querySelector('[data-new]')?.addEventListener('click', newFarm);
+  el.querySelector('[data-demo]')?.addEventListener('click', addDemoFarm);
   el.querySelector('[data-backup]').addEventListener('click', async () => {
     if (await saveFile(`uma-farm-backup-${today()}.json`, await store.backup(), 'application/json')) {
       prefs.set('lastBackup', today());
