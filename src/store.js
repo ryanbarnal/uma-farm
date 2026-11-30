@@ -1,5 +1,9 @@
 // Local-first storage in IndexedDB. Works offline in the browser and in the desktop app.
 // Several farms can be kept side by side; each has its settings, lists, budgets, stock and records.
+//
+// For sync, every local change is also noted in a "dirty" list (farm settings or one record, with
+// when it changed). sync.js sends those, then merges what other devices changed: per farm and per
+// record, the newer change wins.
 import { get, set, del } from 'idb-keyval';
 import { withDefaults, guessKind as guessKindLazy } from './lists.js';
 import { uid, today, prefs } from './util.js';
@@ -13,6 +17,7 @@ let farms = [];
 let farm = null; // the open farm
 let records = [];
 let writable = true; // false once a desktop trial has ended
+let dirty = {}; // 'farm:<id>' or 'record:<id>' → { kind, id, farm, at, deleted }
 
 export const state = {
   get farms() {
@@ -50,29 +55,51 @@ function blankFarm(name = 'My farm') {
   };
 }
 
+const fill = (f) => {
+  f.lists = withDefaults(f.lists);
+  f.areas ||= {};
+  f.budgets ||= [];
+  f.stock ||= [];
+  return f;
+};
+
 export async function load() {
   farms = (await get('farms')) || [];
+  dirty = (await get('sync:dirty')) || {};
   if (!farms.length) {
-    farms = [blankFarm()];
+    const f = blankFarm();
+    farms = [f];
     await set('farms', farms);
+    track('farm', f.id, f.id);
   }
   const id = prefs.get('farm');
   await open(farms.find((f) => f.id === id)?.id || farms[0].id);
 }
 
 export async function open(id) {
-  farm = farms.find((f) => f.id === id) || farms[0];
-  farm.lists = withDefaults(farm.lists);
-  farm.areas ||= {};
-  farm.budgets ||= [];
-  farm.stock ||= [];
+  farm = fill(farms.find((f) => f.id === id) || farms[0]);
   records = (await get('records:' + farm.id)) || [];
   prefs.set('farm', farm.id);
   changed('farm');
 }
 
-async function saveFarms() {
-  farm.updated = Date.now();
+// ---- Change tracking for sync ----
+let dirtySave = null;
+function track(kind, id, farmId, deleted = false) {
+  dirty[`${kind}:${id}`] = { kind, id, farm: farmId, at: Date.now(), deleted };
+  // Saved, and announced to sync.js, once a burst of changes (an import, say) is over.
+  clearTimeout(dirtySave);
+  dirtySave = setTimeout(() => {
+    set('sync:dirty', dirty);
+    changed('local');
+  }, 50);
+}
+
+async function saveFarms(touched = farm) {
+  if (touched) {
+    touched.updated = Date.now();
+    track('farm', touched.id, touched.id);
+  }
   await set('farms', farms);
 }
 async function saveRecords() {
@@ -95,7 +122,7 @@ export async function addFarm(name) {
   guard();
   const f = blankFarm(name);
   farms.push(f);
-  await set('farms', farms);
+  await saveFarms(f);
   await open(f.id);
   return f;
 }
@@ -103,9 +130,12 @@ export async function addFarm(name) {
 export async function deleteFarm(id) {
   guard();
   if (farms.length < 2) return false;
+  const recs = (await get('records:' + id)) || [];
   farms = farms.filter((f) => f.id !== id);
   await set('farms', farms);
   await del('records:' + id);
+  track('farm', id, id, true);
+  for (const r of recs) track('record', r.id, id, true);
   await open(farms[0].id);
   return true;
 }
@@ -137,6 +167,7 @@ export async function saveRecord(r) {
   const i = records.findIndex((x) => x.id === rec.id);
   if (i >= 0) records[i] = rec;
   else records.push(rec);
+  track('record', rec.id, farm.id);
   learn([rec]);
   await saveRecords();
   await saveFarms();
@@ -145,9 +176,22 @@ export async function saveRecord(r) {
 }
 
 export async function addRecords(list) {
+  return upsertRecords(list);
+}
+
+/** Adds records, replacing any with the same id (so an import run twice updates instead of doubling). */
+export async function upsertRecords(list) {
   guard();
   const recs = list.map(clean);
-  records.push(...recs);
+  const index = new Map(records.map((r, i) => [r.id, i]));
+  for (const rec of recs) {
+    if (index.has(rec.id)) records[index.get(rec.id)] = rec;
+    else {
+      index.set(rec.id, records.length);
+      records.push(rec);
+    }
+    track('record', rec.id, farm.id);
+  }
   learn(recs);
   await saveRecords();
   await saveFarms();
@@ -158,6 +202,7 @@ export async function addRecords(list) {
 export async function deleteRecord(id) {
   guard();
   records = records.filter((r) => r.id !== id);
+  track('record', id, farm.id, true);
   await saveRecords();
   changed('records');
 }
@@ -165,7 +210,13 @@ export async function deleteRecord(id) {
 /** Rename a crop, category or person everywhere it is used. */
 export async function renameEverywhere(field, from, to) {
   guard();
-  for (const r of records) if (r[field] === from) r[field] = to;
+  const now = Date.now();
+  for (const r of records)
+    if (r[field] === from) {
+      r[field] = to;
+      r.updated = now;
+      track('record', r.id, farm.id);
+    }
   await saveRecords();
 }
 
@@ -201,12 +252,125 @@ export async function restore(text) {
   if (data.app !== 'uma-farm' || !Array.isArray(data.farms)) throw new Error('This is not an Uma Farm backup file.');
   for (const f of data.farms) {
     const { records: recs = [], ...meta } = f;
+    meta.updated = Date.now();
     const i = farms.findIndex((x) => x.id === meta.id);
     if (i >= 0) farms[i] = meta;
     else farms.push(meta);
-    await set('records:' + meta.id, recs.map(clean));
+    const cleaned = recs.map(clean);
+    await set('records:' + meta.id, cleaned);
+    track('farm', meta.id, meta.id);
+    for (const r of cleaned) track('record', r.id, meta.id);
   }
   await set('farms', farms);
   await open(data.farms[0].id);
   return data.farms.length;
+}
+
+// ================= For sync.js =================
+const readRecords = async (farmId) => (farm && farmId === farm.id ? records : (await get('records:' + farmId)) || []);
+
+/** What changed here since the last sync. */
+export const pendingChanges = () => Object.values(dirty);
+
+/** The doc to send for one change: the current farm settings or record, or a deletion. */
+export async function docFor(change) {
+  if (change.kind === 'farm') {
+    const f = farms.find((x) => x.id === change.id);
+    return f && !change.deleted ? { kind: 'farm', id: f.id, farm: f.id, updated: f.updated || change.at, data: f } : { kind: 'farm', id: change.id, farm: change.id, updated: change.at, deleted: true };
+  }
+  const r = (await readRecords(change.farm)).find((x) => x.id === change.id);
+  return r && !change.deleted
+    ? { kind: 'record', id: r.id, farm: change.farm, updated: r.updated || change.at, data: r }
+    : { kind: 'record', id: change.id, farm: change.farm, updated: change.at, deleted: true };
+}
+
+/** Forget changes that were sent, unless they changed again while sending. */
+export async function changesSent(sent) {
+  for (const c of sent) {
+    const k = `${c.kind}:${c.id}`;
+    if (dirty[k] && dirty[k].at === c.at) delete dirty[k];
+  }
+  await set('sync:dirty', dirty);
+}
+
+// The empty starter farm a new install makes. It isn't sent, so it doesn't appear on other devices.
+const pristine = async (f) => f.name === 'My farm' && !f.budgets?.length && !f.stock?.length && !(await readRecords(f.id)).length;
+
+/** After the first sync: drop this device's empty starter farm if real farms arrived. */
+export async function dropEmptyStarter() {
+  if (farms.length < 2) return;
+  for (const f of [...farms]) if (await pristine(f)) {
+    farms = farms.filter((x) => x.id !== f.id);
+    delete dirty[`farm:${f.id}`];
+  }
+  await set('farms', farms);
+  await set('sync:dirty', dirty);
+  if (!farms.some((f) => f.id === farm.id)) await open(farms[0].id);
+}
+
+/** On first sign-in: send everything on this device. */
+export async function markAllForSync() {
+  for (const f of farms) {
+    if (await pristine(f)) {
+      delete dirty[`farm:${f.id}`];
+      continue;
+    }
+    dirty[`farm:${f.id}`] = { kind: 'farm', id: f.id, farm: f.id, at: f.updated || Date.now(), deleted: false };
+    for (const r of await readRecords(f.id)) dirty[`record:${r.id}`] = { kind: 'record', id: r.id, farm: f.id, at: r.updated || Date.now(), deleted: false };
+  }
+  await set('sync:dirty', dirty);
+}
+
+export async function forgetSyncChanges() {
+  dirty = {};
+  await set('sync:dirty', dirty);
+}
+
+/**
+ * Merges docs from other devices. For each farm and record the newer change wins, and a change
+ * made here that hasn't been sent yet is kept when it is newer. Works even when the trial has ended.
+ */
+export async function applyRemote(docs) {
+  const touched = new Map(); // farmId → records array to save
+  let farmsChanged = false;
+  const localAt = (kind, id, current) => Math.max(current || 0, dirty[`${kind}:${id}`]?.at || 0);
+  // Farms first, so records have somewhere to go.
+  for (const d of [...docs].sort((a, b) => (a.kind === 'farm' ? -1 : 0) - (b.kind === 'farm' ? -1 : 0))) {
+    if (d.kind === 'farm') {
+      const i = farms.findIndex((f) => f.id === d.id);
+      const mine = i >= 0 ? farms[i] : null;
+      if (d.updated <= localAt('farm', d.id, mine?.updated)) continue;
+      if (d.deleted) {
+        if (i >= 0 && farms.length > 1) {
+          farms.splice(i, 1);
+          await del('records:' + d.id);
+          farmsChanged = true;
+        }
+      } else if (d.data && typeof d.data === 'object') {
+        const f = fill({ ...d.data, id: d.id, updated: d.updated });
+        if (i >= 0) farms[i] = f;
+        else farms.push(f);
+        if (farm && farm.id === d.id) farm = f;
+        farmsChanged = true;
+      }
+      continue;
+    }
+    if (!farms.some((f) => f.id === d.farm)) continue; // its farm was deleted
+    if (!touched.has(d.farm)) touched.set(d.farm, await readRecords(d.farm));
+    const list = touched.get(d.farm);
+    const i = list.findIndex((r) => r.id === d.id);
+    if (d.updated <= localAt('record', d.id, i >= 0 ? list[i].updated : 0)) continue;
+    if (d.deleted) {
+      if (i >= 0) list.splice(i, 1);
+    } else if (d.data && typeof d.data === 'object') {
+      const r = { ...d.data, id: d.id, updated: d.updated };
+      if (i >= 0) list[i] = r;
+      else list.push(r);
+    }
+  }
+  for (const [farmId, list] of touched) await set('records:' + farmId, list);
+  if (farmsChanged) await set('farms', farms);
+  if (farm && !farms.some((f) => f.id === farm.id)) await open(farms[0].id);
+  else if (farmsChanged || touched.has(farm?.id)) changed('farm');
+  return touched.size || farmsChanged;
 }

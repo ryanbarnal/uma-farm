@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import * as store from './store.js';
 import { useFarmFormat } from './format.js';
 import { platform } from './platform.js';
+import * as sync from './sync.js';
 import dashboard from './views/dashboard.js';
 import records from './views/records.js';
 import crops from './views/crops.js';
@@ -82,6 +83,7 @@ async function start() {
   await store.load();
   useFarmFormat(store.state.farm);
   await platform.init();
+  sync.init();
   $('#side-foot').innerHTML = platform.footer();
 
   $('#farm-select').addEventListener('change', async (e) => {
@@ -95,6 +97,7 @@ async function start() {
   });
 
   store.onChange((what) => {
+    if (what === 'local') return; // only sync listens to this
     if (what === 'farm') useFarmFormat(store.state.farm);
     if (what === 'license') platform.banner();
     refresh();

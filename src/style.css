@@ -261,3 +261,8 @@ table.lines input { width: 100%; }
 .tools-top .actions { margin-left: auto; }
 .tools-cta { margin-top: 36px; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 @media (max-width: 820px) { .tools-page { padding: 0 16px 48px; } }
+
+/* ---------- Sync ---------- */
+.pair { font: 600 30px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.18em; text-align: center; padding: 14px; border: 1px dashed var(--line-2); border-radius: 10px; margin: 8px 0 10px; }
+ol.steps { padding-left: 20px; margin: 0 0 6px; }
+ol.steps li { margin: 4px 0; }

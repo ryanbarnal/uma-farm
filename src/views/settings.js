@@ -5,6 +5,7 @@ import { currencies, countries, monthName } from '../format.js';
 import { platform } from '../platform.js';
 import { setTheme } from '../main.js';
 import { addDemoFarm } from '../demo.js';
+import { syncSection, bindSync } from './sync-ui.js';
 
 export default function settings(el) {
   const { farm, farms, canEdit } = store.state;
@@ -46,10 +47,12 @@ export default function settings(el) {
 
     <div class="section card">
       <h2 style="margin-bottom:6px">${esc(t('Backup'))}</h2>
-      <p class="muted">${esc(t('Your records are kept on this device. Save a backup file now and then, and keep it somewhere safe.'))}</p>
+      <p class="muted">${esc(t('Your records are kept on this device (and in your account, if you sign in to sync). Save a backup file now and then, and keep it somewhere safe.'))}</p>
       <div class="actions"><button class="btn" data-backup>${icon('download')}${esc(t('Save backup'))}</button>
         ${canEdit ? `<button class="btn" data-restore>${icon('upload')}${esc(t('Restore from backup'))}</button>` : ''}</div>
     </div>
+
+    ${syncSection()}
 
     ${platform.settingsSection()}
 
@@ -103,6 +106,7 @@ export default function settings(el) {
     }
   });
   platform.bindSettings(el);
+  bindSync(el);
 }
 
 export async function newFarm() {
