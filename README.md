@@ -66,4 +66,4 @@ branding/     logo files; build/ has the app icons and installer licence
 tests/        npm test
 ```
 
-© 2026 Ryan Ocbina Barnal
+© 2026 Ryan Ocbina Barnal. Licensed under the GNU General Public License v3.0 or later (see LICENSE).

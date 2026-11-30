@@ -4,7 +4,7 @@
   "private": true,
   "description": "Farm cost and profit tracker.",
   "author": "Ryan Ocbina Barnal",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "vite",
