@@ -39,7 +39,23 @@ export default defineConfig(({ mode }) => ({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        // The app page itself sits behind the sign-in on ryanbarnal.com, so it is never precached
+        // (precaching it would fail for anyone not signed in, and a saved copy would skip the sign-in).
+        // Opening the app always asks the site first; the last copy is used only when offline.
+        // The tools and manual pages are public and stay precached.
+        globIgnores: ['index.html'],
+        navigateFallback: null,
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && !/\/(tools|manual)\//.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'uma-app-page', networkTimeoutSeconds: 6, cacheableResponse: { statuses: [200] } },
+          },
+        ],
+      },
     }),
   ],
 }));
