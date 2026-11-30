@@ -1,7 +1,8 @@
 // Makes the user manual's screenshots and PDF from the real desktop app.
 //   npm run manual
 // Step "shots": opens the app on a fresh demo farm (light theme, fresh trial), visits each screen and
-// saves public/manual/img/*.png. Step "pdf": prints manual/ to docs/Uma-Farm-User-Manual.pdf.
+// saves public/manual/img/*.png. Step "pdf": prints manual/ to docs/Uma-Farm-User-Manual.pdf and
+// public/manual/Uma-Farm-User-Manual.pdf (served next to the online manual).
 // Uses a temporary profile, so your own records and trial are never touched.
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
@@ -61,7 +62,9 @@ app.whenReady().then(async () => {
     const pdf = await win.webContents.printToPDF({ pageSize: 'A4', printBackground: false, margins: { marginType: 'default' }, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: '<div style="font:9px sans-serif;width:100%;text-align:center;color:#888">Uma Farm user manual · <span class="pageNumber"></span></div>' });
     fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
     fs.writeFileSync(path.join(ROOT, 'docs', 'Uma-Farm-User-Manual.pdf'), pdf);
-    console.log('saved docs/Uma-Farm-User-Manual.pdf');
+    // Also next to the online manual, so the website serves it (it opens in the browser there).
+    fs.writeFileSync(path.join(ROOT, 'public', 'manual', 'Uma-Farm-User-Manual.pdf'), pdf);
+    console.log('saved docs/Uma-Farm-User-Manual.pdf and public/manual/Uma-Farm-User-Manual.pdf');
     return app.exit(0);
   }
 
