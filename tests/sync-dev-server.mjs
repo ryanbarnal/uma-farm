@@ -17,7 +17,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 const file = process.argv[2] || path.resolve('..', 'RyanBarnal-Website', 'ryanbarnal-website', 'ryanbarnal-website', 'uma-sync.js');
-const { handleUmaApi, handleUmaLinkPage, handleUmaLogin, webSessionEmail, payInfo, buyOrder } = await import(pathToFileURL(file).href);
+const { handleUmaApi, handleUmaLinkPage, handleUmaLogin, webSessionEmail, payInfo, payOrder, createPayRequest } = await import(pathToFileURL(file).href);
 const DIST = process.env.UMA_DIST || path.resolve('dist-gate');
 // The website's own payment settings and pictures (QR codes), for Buy a key.
 const SITE_DIR = path.dirname(file);
@@ -93,9 +93,14 @@ http
           out.headers.set('set-cookie', c.replace('; Secure', ''));
         }
       } else if (url.pathname === '/api/pay/info') {
-        out = Response.json(await payInfo(loadPayments, url.origin));
+        const info = await payInfo(db, loadPayments, url.origin, url.searchParams.get('r'));
+        out = Response.json(info || { error: 'This payment link isn’t valid any more.' }, { status: info ? 200 : 404 });
+      } else if (url.pathname === '/write/api/pay-request' && req.method === 'POST') {
+        // Stands in for /write/ (the real one needs the owner's sign-in).
+        const r = await createPayRequest(db, loadPayments, url.origin, JSON.parse(Buffer.concat(chunks).toString() || '{}'));
+        out = Response.json(r, { status: r.status || 200 });
       } else if (url.pathname === '/api/pay/order' && req.method === 'POST') {
-        const r = await buyOrder(request, db, { ...JSON.parse(Buffer.concat(chunks).toString() || '{}'), device: 'ryanbarnal.com/pay' }, loadPayments, url.origin, async (s, lines) => console.log('EMAIL TO OWNER:', [s, ...(lines || [])].join(' | ')));
+        const r = await payOrder(request, db,{ ...JSON.parse(Buffer.concat(chunks).toString() || '{}'), device: 'ryanbarnal.com/pay' }, loadPayments, url.origin, async (s, lines) => console.log('EMAIL TO OWNER:', [s, ...(lines || [])].join(' | ')));
         out = Response.json(r, { status: r.status || 200 });
       } else if (/^\/(pay\/|assets\/|data\/|favicon|site\.webmanifest)/.test(url.pathname)) {
         // The website's own pages and files, for trying /pay/.
