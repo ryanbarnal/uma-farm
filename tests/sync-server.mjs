@@ -243,6 +243,44 @@ const maria = list.find((u) => u.email === 'maria@example.com');
 const juan = list.find((u) => u.email === 'juan@example.com');
 check('the owner’s list shows each user with farms, roles and records', maria && maria.farms === 1 && maria.records > 1200 && juan && juan.farms === 2 && /viewer/.test(juan.roles), JSON.stringify(list.map((u) => [u.email, u.farms, u.roles, u.records])));
 
+// ---- Buying a key (desktop app, no account needed) ----
+const payments = {
+  products: { 'uma-farm-key': { name: 'Uma Farm lifetime key', price: 499, currency: 'PHP', note: 'One person, up to 3 computers.' } },
+  methods: [
+    { id: 'gcash', name: 'GCash', enabled: true, currency: 'PHP', details: 'Scan the QR code', qr: '/assets/img/pay/gcash-qr.webp' },
+    { id: 'ph-bank', name: 'Bank transfer (Philippines)', enabled: true, currency: 'PHP', details: 'Account number: 123456789' },
+    { id: 'maya', name: 'Maya', enabled: false, currency: 'PHP', details: '' },
+    { id: 'uae-bank', name: 'Bank transfer (UAE)', enabled: true, currency: 'AED', details: '' },
+  ],
+};
+const orderMails = [];
+const buy = async (method, route, body, headers = {}) => {
+  const req = new Request(`${BASE}/uma-farm/api/${route}`, { method, headers: { origin: 'app://uma-farm', ...(body ? { 'content-type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
+  const res = await handleUmaApi(req, env, new URL(req.url), trackerRead, async (subject, lines, reply) => orderMails.push({ subject, lines, reply }), async () => payments);
+  return { status: res.status, cors: res.headers.get('access-control-allow-origin'), json: await res.json() };
+};
+const info = await buy('GET', 'buy/info');
+check('the app gets the price and the switched-on PHP methods, without signing in', info.status === 200 && info.json.product.price === 499 && info.json.methods.map((m) => m.id).join() === 'gcash,ph-bank' && info.cors === 'app://uma-farm', JSON.stringify(info.json));
+check('QR codes come back as full addresses the desktop app can load', info.json.methods[0].qr === 'https://ryanbarnal.com/assets/img/pay/gcash-qr.webp');
+const good = { name: 'Juan Dela Cruz', email: 'juan@example.com', mobile: '0917 000 0000', method: 'gcash', reference: '1234 567 890', device: 'Desktop app', elapsed: 20000 };
+let ord = await buy('POST', 'buy/order', good, { 'cf-connecting-ip': '1.1.1.1' });
+check('an order is accepted and gets an order number', ord.status === 200 && /^UF-[A-Z2-9]{6}$/.test(ord.json.order));
+const mail = orderMails[0];
+check('the owner is emailed with the order, amount, method and reference', mail && mail.subject.includes(ord.json.order) && mail.subject.includes('₱499') && mail.lines.join('\n').includes('1234 567 890') && mail.lines.join('\n').includes('GCash'));
+check('…and replying goes to the buyer', mail.reply && mail.reply.email === 'juan@example.com' && mail.reply.name === 'Juan Dela Cruz');
+let bad = await buy('POST', 'buy/order', { ...good, email: 'nope', reference: '', method: 'maya' }, { 'cf-connecting-ip': '1.1.1.2' });
+check('a bad form is refused with reasons, including a switched-off method', bad.status === 422 && bad.json.errors.email && bad.json.errors.reference && bad.json.errors.method);
+const bots = orderMails.length;
+const bot = await buy('POST', 'buy/order', { ...good, website: 'spam.example' }, { 'cf-connecting-ip': '1.1.1.3' });
+check('a bot filling the hidden field is thanked but nothing is stored or emailed', bot.status === 200 && orderMails.length === bots);
+for (let i = 0; i < 4; i++) await buy('POST', 'buy/order', good, { 'cf-connecting-ip': '1.1.1.1' });
+check('more than 5 orders an hour from one place are refused', (await buy('POST', 'buy/order', good, { 'cf-connecting-ip': '1.1.1.1' })).status === 429);
+const { umaOrders, setUmaOrderStatus } = await import(pathToFileURL(file).href);
+const orders = await umaOrders(env.FARM_DB);
+check('the owner’s list shows the orders, newest first, waiting for a key', orders.length === 5 && orders.every((o) => o.status === 'new') && orders[0].amount === 499);
+check('an order can be marked key sent', (await setUmaOrderStatus(env.FARM_DB, ord.json.order, 'sent')) && (await umaOrders(env.FARM_DB)).find((o) => o.order_no === ord.json.order).status === 'sent');
+check('only real statuses are allowed', !(await setUmaOrderStatus(env.FARM_DB, ord.json.order, 'free')));
+
 // ---- Signing out ----
 await api('DELETE', 'token', { token: P });
 check('signed-out token stops working', (await api('GET', 'me', { token: P })).status === 401);

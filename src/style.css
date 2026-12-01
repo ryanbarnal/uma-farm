@@ -349,3 +349,15 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .crop-chips .chip:hover { background: var(--hover); }
 @media (max-width: 560px) { .cat-tree details > summary { grid-template-columns: minmax(0, 1fr) 7.5em; } .cat-tree details > summary .bar-track { grid-column: 1 / -1; grid-row: 2; } }
 @media print { .viz-hit { display: none; } .bar-track i { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+
+/* ---------- Buy a key ---------- */
+.buy-head { display: flex; align-items: center; gap: 14px; padding: 4px 0 6px; }
+.buy-price { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+.buy-step { margin: 18px 0 10px; font-size: 14px; }
+.buy-tabs { margin-bottom: 12px; flex-wrap: wrap; }
+.buy-pay { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.buy-qr { width: 220px; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.buy-details { flex: 1 1 220px; }
+.buy-details p { margin: 0 0 6px; }
+.buy-amount { font-weight: 600; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

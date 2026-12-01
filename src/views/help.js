@@ -40,7 +40,7 @@ function about() {
       <p><b>Uma Farm</b><br><span class="muted">${esc(t('Farm cost and profit tracker'))}</span></p>
       <p>${esc(t('Version {v}', { v: platform.version }))}</p>
       <p>${esc(t('Created by Ryan Barnal'))}</p>
-      <p class="small muted">${esc(t('Free software under the GNU General Public License, version 3 or later.'))} <a href="https://github.com/ryanbarnal/uma-farm" target="_blank" rel="noopener">${esc(t('Source code'))}</a></p>
+      ${platform.isDesktop ? '' : `<p class="small muted">${esc(t('Free software under the GNU General Public License, version 3 or later.'))} <a href="https://github.com/ryanbarnal/uma-farm" target="_blank" rel="noopener">${esc(t('Source code'))}</a></p>`}
     </div>`,
     ok: null,
     cancel: t('Close'),

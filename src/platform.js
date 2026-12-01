@@ -3,6 +3,7 @@
 import { esc, icon, toast, dialog, formData, confirmDialog } from './util.js';
 import { t } from './i18n.js';
 import * as store from './store.js';
+import { buyKey } from './views/buy.js';
 
 /* global __APP_VERSION__ */
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -60,9 +61,10 @@ export const platform = {
     b.hidden = false;
     b.innerHTML =
       license.state === 'expired'
-        ? `<span><b>${esc(t('Your 30-day trial has ended.'))}</b> ${esc(t('Your records are safe and you can still view, print and export them. Enter a product key to add and change records again.'))}</span><button class="btn sm primary" data-activate>${icon('key', 14)}${esc(t('Enter product key'))}</button><a class="btn sm" href="${PRODUCT_PAGE}" target="_blank" rel="noopener">${esc(t('Buy a key'))}</a>`
+        ? `<span><b>${esc(t('Your 30-day trial has ended.'))}</b> ${esc(t('Your records are safe and you can still view, print and export them. Enter a product key to add and change records again.'))}</span><button class="btn sm primary" data-activate>${icon('key', 14)}${esc(t('Enter product key'))}</button><button type="button" class="btn sm" data-buy>${esc(t('Buy a key'))}</button>`
         : `<span>${esc(t('{d} days left in your trial.', { d: license.daysLeft }))}</span><button class="btn sm" data-activate>${esc(t('Enter product key'))}</button>`;
     b.querySelector('[data-activate]').addEventListener('click', activate);
+    b.querySelector('[data-buy]')?.addEventListener('click', buyKey);
   },
 
   settingsSection() {
@@ -78,7 +80,7 @@ export const platform = {
           ? `<p>${esc(t('Free trial: {d} days left (ends {e}).', { d: license.daysLeft, e: license.endsOn }))}</p>`
           : `<p class="neg">${esc(t('The trial has ended. Records can be viewed, printed and exported, but not changed.'))}</p>`;
     return `<div class="section card"><h2 style="margin-bottom:6px">${esc(t('Product key'))}</h2>${status}
-        <div class="actions">${license.state === 'active' ? `<button class="btn" data-deactivate>${esc(t('Remove key from this computer'))}</button>` : `<button class="btn primary" data-activate>${icon('key')}${esc(t('Enter product key'))}</button><a class="btn" href="${PRODUCT_PAGE}" target="_blank" rel="noopener">${esc(t('Buy a key'))}</a>`}</div></div>
+        <div class="actions">${license.state === 'active' ? `<button class="btn" data-deactivate>${esc(t('Remove key from this computer'))}</button>` : `<button class="btn primary" data-activate>${icon('key')}${esc(t('Enter product key'))}</button><button type="button" class="btn" data-buy>${esc(t('Buy a key'))}</button>`}</div></div>
       <div class="section card"><h2 style="margin-bottom:6px">${esc(t('Updates'))}</h2>
         <p class="muted" id="upd-status">${esc(t('Uma Farm checks for updates by itself and installs them when you restart.'))}</p>
         <button class="btn" data-check>${icon('refresh')}${esc(t('Check for updates'))}</button></div>`;
@@ -86,6 +88,7 @@ export const platform = {
 
   bindSettings(el) {
     el.querySelectorAll('[data-activate]').forEach((b) => b.addEventListener('click', activate));
+    el.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', buyKey));
     el.querySelector('[data-deactivate]')?.addEventListener('click', async () => {
       if (!(await confirmDialog(t('Remove the product key?'), t('Uma Farm goes back to trial mode on this computer. Use this before moving your key to another computer.'), t('Remove'), true))) return;
       license = await desk.license.deactivate();
@@ -127,8 +130,11 @@ async function activate() {
     title: t('Enter product key'),
     body: `<p class="muted">${esc(t('Paste the key from your purchase email. It starts with UMA1-.'))}</p>
       <label class="field"><span>${esc(t('Product key'))}</span><textarea name="key" rows="4" spellcheck="false" style="font-family:ui-monospace,monospace;font-size:12px" required></textarea></label>
-      <p class="small muted" style="margin-top:8px">${esc(t('One key covers one person on up to 3 computers.'))} <a href="${PRODUCT_PAGE}" target="_blank" rel="noopener">${esc(t('Buy a key'))}</a></p>`,
+      <p class="small muted" style="margin-top:8px">${esc(t('One key covers one person on up to 3 computers.'))} <button type="button" class="link" data-buy>${esc(t('Buy a key'))}</button></p>`,
     ok: t('Activate'),
+    onOpen(form) {
+      form.querySelector('[data-buy]')?.addEventListener('click', buyKey);
+    },
     async onOk(form) {
       const r = await desk.license.activate(formData(form).key);
       return r.ok ? r.status : r.reason;

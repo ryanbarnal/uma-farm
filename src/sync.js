@@ -21,6 +21,14 @@ const listeners = new Set();
 export const onSyncChange = (fn) => listeners.add(fn);
 const emit = () => listeners.forEach((fn) => fn(status()));
 
+/** The site's public API (no sign-in), e.g. for buying a key. */
+export async function publicApi(path, body) {
+  const r = await fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { errors: j.errors || {} });
+  return j;
+}
+
 export const status = () => ({
   web: WEB,
   signedIn: !!meta?.token,
