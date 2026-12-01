@@ -177,3 +177,93 @@ export const options = (items, selected, placeholder) =>
     .join('');
 
 export const formData = (form) => Object.fromEntries(new FormData(form).entries());
+
+/**
+ * A dropdown of suggestions under a text box (a replacement for <datalist>, which the desktop app
+ * doesn't show reliably). `items()` returns strings or { value, group } objects; the box still takes
+ * any text typed. Choosing an item fires 'change' on the box.
+ */
+export function combo(input, items) {
+  const host = input.closest('dialog') || document.body;
+  const ul = document.createElement('ul');
+  ul.className = 'combo';
+  ul.hidden = true;
+  host.append(ul);
+  input.setAttribute('autocomplete', 'off');
+  input.classList.add('has-combo');
+  let shown = [];
+  let at = -1;
+  const place = () => {
+    const r = input.getBoundingClientRect();
+    const below = innerHeight - r.bottom;
+    ul.style.left = r.left + 'px';
+    ul.style.width = Math.max(r.width, 200) + 'px';
+    if (below < 220 && r.top > below) {
+      ul.style.top = '';
+      ul.style.bottom = innerHeight - r.top + 2 + 'px';
+      ul.style.maxHeight = Math.min(280, r.top - 12) + 'px';
+    } else {
+      ul.style.bottom = '';
+      ul.style.top = r.bottom + 2 + 'px';
+      ul.style.maxHeight = Math.min(280, below - 12) + 'px';
+    }
+  };
+  const open = (filter) => {
+    const all = (items() || []).map((x) => (typeof x === 'string' ? { value: x } : x)).filter((x) => x.value);
+    const q = filter ? input.value.trim().toLowerCase() : '';
+    shown = q ? all.filter((x) => x.value.toLowerCase().includes(q)) : all;
+    at = -1;
+    if (!shown.length || input.disabled || input.readOnly) return close();
+    let g = null;
+    ul.innerHTML = shown
+      .map((x, i) => {
+        const head = x.group && x.group !== g ? `<li class="combo-group" role="presentation">${esc((g = x.group))}</li>` : '';
+        return `${head}<li role="option" data-i="${i}" aria-selected="${x.value === input.value}">${esc(x.value)}</li>`;
+      })
+      .join('');
+    ul.hidden = false;
+    place();
+    ul.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+  };
+  const close = () => {
+    ul.hidden = true;
+    at = -1;
+  };
+  const pick = (i) => {
+    input.value = shown[i].value;
+    close();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const mark = () => {
+    ul.querySelectorAll('[data-i]').forEach((li) => li.classList.toggle('on', Number(li.dataset.i) === at));
+    ul.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  };
+  input.addEventListener('focus', () => open(false));
+  input.addEventListener('click', () => ul.hidden && open(false));
+  input.addEventListener('input', (e) => e.isTrusted && open(true));
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (ul.hidden) return open(false);
+      at = Math.max(0, Math.min(shown.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)));
+      mark();
+    } else if (e.key === 'Enter' && !ul.hidden && at >= 0) {
+      e.preventDefault();
+      pick(at);
+    } else if (e.key === 'Escape' && !ul.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    } else if (e.key === 'Tab') close();
+  });
+  ul.addEventListener('mousedown', (e) => e.preventDefault());
+  ul.addEventListener('click', (e) => {
+    const li = e.target.closest('[data-i]');
+    if (li) pick(Number(li.dataset.i));
+  });
+  input.closest('.dlg-body')?.addEventListener('scroll', close);
+  addEventListener('resize', close);
+  return { open, close };
+}

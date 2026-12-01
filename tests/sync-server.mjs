@@ -281,6 +281,24 @@ check('the owner’s list shows the orders, newest first, waiting for a key', or
 check('an order can be marked key sent', (await setUmaOrderStatus(env.FARM_DB, ord.json.order, 'sent')) && (await umaOrders(env.FARM_DB)).find((o) => o.order_no === ord.json.order).status === 'sent');
 check('only real statuses are allowed', !(await setUmaOrderStatus(env.FARM_DB, ord.json.order, 'free')));
 
+// ---- The website's payment page (/pay/): any product, or an open amount ----
+payments.products.other = { name: 'Other payment', price: null, currency: 'PHP', note: 'Anything else' };
+const { payInfo, buyOrder } = await import(pathToFileURL(file).href);
+const pinfo = await payInfo(async () => payments, BASE);
+check('the payment page lists every product, the open one without a price', pinfo.products.length === 2 && pinfo.products.find((p) => p.id === 'other').price === null && pinfo.methods.length === 3);
+const payReq = (ip) => new Request(`${BASE}/api/pay/order`, { method: 'POST', headers: { 'cf-connecting-ip': ip } });
+const payMails = [];
+const pmail = async (subject, lines, reply) => payMails.push({ subject, lines, reply });
+let pay = await buyOrder(payReq('2.2.2.1'), env.FARM_DB, { ...good, product: 'other', amount: '' }, async () => payments, BASE, pmail);
+check('an open payment needs the amount and what it’s for', pay.status === 422 && pay.json === undefined && pay.errors.amount && pay.errors.note);
+pay = await buyOrder(payReq('2.2.2.1'), env.FARM_DB, { ...good, method: 'ph-bank', product: 'other', amount: '1500.50', note: 'Website work' }, async () => payments, BASE, pmail);
+check('an open payment is accepted with an RB- number', pay.ok && /^RB-[A-Z2-9]{6}$/.test(pay.order));
+check('…and emailed with the amount and what it’s for, with no key steps', payMails[0] && payMails[0].subject.includes('₱1,500.5') && payMails[0].subject.includes('Website work') && !payMails[0].lines.join('\n').includes('Key Maker'));
+const prow = (await umaOrders(env.FARM_DB)).find((o) => o.order_no === pay.order);
+check('…and listed for the owner with what it was for', prow && prow.product === 'other' && prow.note === 'Website work' && prow.amount === 1500.5);
+pay = await buyOrder(payReq('2.2.2.2'), env.FARM_DB, { ...good, product: 'uma-farm-key', amount: '1' }, async () => payments, BASE, pmail);
+check('a fixed-price product ignores the amount sent', pay.ok && (await umaOrders(env.FARM_DB)).find((o) => o.order_no === pay.order).amount === 499);
+
 // ---- Signing out ----
 await api('DELETE', 'token', { token: P });
 check('signed-out token stops working', (await api('GET', 'me', { token: P })).status === 401);

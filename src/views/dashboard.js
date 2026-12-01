@@ -19,7 +19,7 @@ export function periodPicker(id, list, value) {
 export default function dashboard(el) {
   const { farm, records, canEdit } = store.state;
   const ps = periods(records, farm.yearStart);
-  const pv = ps.find((p) => p.value === prefs.get('period:dash')) || ps[0];
+  const pv = ps.find((p) => p.value === prefs.get('period:home')) || ps.find((p) => p.value === 'all');
   const recs = inPeriod(records, pv);
   const s = summarise(recs, farm);
   const tt = totals(recs, farm.lists);
@@ -82,7 +82,7 @@ export default function dashboard(el) {
 
   bindHelp(el);
   el.querySelector('#dash-period').addEventListener('change', (e) => {
-    prefs.set('period:dash', e.target.value);
+    prefs.set('period:home', e.target.value);
     dashboard(el);
   });
   el.querySelector('[data-add]')?.addEventListener('click', () => editRecord());

@@ -59,7 +59,7 @@ export async function buyKey() {
           ${m.qr ? `<img class="buy-qr" src="${esc(m.qr)}" alt="${esc(t('{m} QR code', { m: m.name }))}">` : ''}
           <div class="buy-details">
             <p class="buy-amount">${esc(t('Send exactly {p}', { p: price(info.product) }))}</p>
-            ${m.details.split('\n').map((l) => `<p>${esc(l)}</p>`).join('')}
+            ${m.details.split('\n').filter((l) => l.trim()).map((l) => `<p>${esc(l)}</p>`).join('')}
             ${m.note ? `<p class="small muted">${esc(m.note)}</p>` : ''}
             ${m.details.match(/\d{8,}/) ? `<button type="button" class="btn sm" data-copy="${esc(m.details.match(/\d{8,}/)[0])}">${icon('copy', 14)}${esc(t('Copy account number'))}</button>` : ''}
           </div>`;

@@ -1,18 +1,31 @@
 // Add or edit one record: a cost or a sale.
-import { esc, options, dialog, formData, today, num, toast, confirmDialog } from '../util.js';
+import { esc, options, dialog, formData, today, num, toast, confirmDialog, combo } from '../util.js';
 import { t } from '../i18n.js';
 import * as store from '../store.js';
-import { cycleSuggestions, isCapital } from '../lists.js';
+import { cycleSuggestions, isCapital, cropKind } from '../lists.js';
 import { currencySymbol } from '../format.js';
 
-const datalist = (id, items) => `<datalist id="${id}">${items.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>`;
+// The crop box lists crops first, then animal groups, then Farm-wide and other.
+const GROUPS = [
+  ['Crops', ['cycle', 'perennial']],
+  ['Animal groups', ['livestock']],
+  ['Farm-wide and other', ['shared', 'other']],
+];
 
 export async function editRecord(rec = null, preset = {}) {
   const farm = store.state.farm;
   const L = farm.lists;
   const r = rec || { type: prefsType(), date: today(), ...preset };
   const isNew = !rec;
-  const cropNames = L.crops.map((c) => c.name);
+  const cropItems = () => {
+    const names = [...new Set([...L.crops.map((c) => c.name), ...store.state.records.map((x) => x.crop).filter(Boolean)])];
+    return GROUPS.flatMap(([g, kinds]) =>
+      names
+        .filter((n) => kinds.includes(cropKind(L, n)))
+        .sort((a, b) => a.localeCompare(b))
+        .map((value) => ({ value, group: t(g) })),
+    );
+  };
   const usedCycles = (crop) => store.state.records.filter((x) => x.crop === crop).map((x) => x.cycle);
 
   const body = `
@@ -24,26 +37,24 @@ export async function editRecord(rec = null, preset = {}) {
     <div class="grid">
       <label class="field"><span>${esc(t('Date'))}</span><input type="date" name="date" required value="${esc(r.date)}"></label>
       <label class="field"><span>${esc(t('Crop or animal group'))}</span>
-        <input name="crop" list="dl-crops" required value="${esc(r.crop || '')}" autocomplete="off" placeholder="${esc(t('Rice, Pigs or Farm-wide'))}"></label>
+        <input name="crop" required value="${esc(r.crop || '')}" autocomplete="off" placeholder="${esc(t('Rice, Pigs or Farm-wide'))}"></label>
       <label class="field"><span data-cycle-label>${esc(t('Cycle or season'))}</span>
-        <input name="cycle" list="dl-cycles" value="${esc(r.cycle || '')}" autocomplete="off"></label>
+        <input name="cycle" value="${esc(r.cycle || '')}" autocomplete="off"></label>
       <label class="field"><span data-cat-label>${esc(t('Category'))}</span>
-        <input name="category" list="dl-cats" required value="${esc(r.category || '')}" autocomplete="off"></label>
+        <input name="category" required value="${esc(r.category || '')}" autocomplete="off"></label>
       <label class="field" data-sub><span>${esc(t('Item'))}</span>
-        <input name="sub" list="dl-subs" value="${esc(r.sub || '')}" autocomplete="off"></label>
+        <input name="sub" value="${esc(r.sub || '')}" autocomplete="off"></label>
       <label class="field span3"><span>${esc(t('Description'))}</span><input name="description" value="${esc(r.description || '')}" placeholder="${esc(t('What was bought or sold'))}"></label>
       <label class="field"><span>${esc(t('Quantity'))}</span><input name="quantity" inputmode="decimal" value="${r.quantity ?? ''}"></label>
-      <label class="field"><span>${esc(t('Unit'))}</span><input name="unit" list="dl-units" value="${esc(r.unit || '')}" autocomplete="off"></label>
+      <label class="field"><span>${esc(t('Unit'))}</span><input name="unit" value="${esc(r.unit || '')}" autocomplete="off"></label>
       <label class="field"><span>${esc(t('Unit price'))} (${esc(currencySymbol())})</span><input name="unitPrice" inputmode="decimal" value="${r.unitPrice ?? ''}"></label>
       <label class="field"><span>${esc(t('Amount'))} (${esc(currencySymbol())})</span><input name="amount" inputmode="decimal" required value="${rec ? r.amount : ''}"></label>
       <label class="field"><span>${esc(t('Payment'))}</span><select name="payment">${options(L.paymentModes, r.payment, '')}</select></label>
       <label class="field" data-source><span>${esc(t('Paid from'))}</span><select name="source">${options(L.fundSources, r.source, '')}</select></label>
-      <label class="field"><span data-party-label>${esc(t('Paid to'))}</span><input name="party" list="dl-people" value="${esc(r.party || '')}" autocomplete="off"></label>
+      <label class="field"><span data-party-label>${esc(t('Paid to'))}</span><input name="party" value="${esc(r.party || '')}" autocomplete="off"></label>
       <label class="field wide"><span>${esc(t('Notes'))}</span><textarea name="notes" rows="2">${esc(r.notes || '')}</textarea></label>
     </div>
     <p class="small muted" data-kind style="margin-top:10px"></p>
-    ${datalist('dl-crops', cropNames)}${datalist('dl-units', L.units)}${datalist('dl-people', L.people)}
-    <datalist id="dl-cycles"></datalist><datalist id="dl-cats"></datalist><datalist id="dl-subs"></datalist>
     ${!isNew && store.state.canEdit ? `<button type="button" class="btn danger sm" data-del style="margin-top:12px">${esc(t('Delete record'))}</button>` : ''}`;
 
   return dialog({
@@ -55,15 +66,16 @@ export async function editRecord(rec = null, preset = {}) {
     onOpen(form, dlg) {
       const f = form.elements;
       let amountAuto = false;
+      combo(f.crop, cropItems);
+      combo(f.cycle, () => cycleSuggestions(L, f.crop.value, usedCycles(f.crop.value)).items.filter(Boolean));
+      combo(f.category, () => (f.type.value === 'income' ? L.incomeTypes : L.categories.map((c) => c.name)));
+      combo(f.sub, () => L.categories.find((c) => c.name === f.category.value)?.subs || []);
+      combo(f.unit, () => L.units);
+      combo(f.party, () => [...new Set([...L.people, ...store.state.records.map((x) => x.party).filter(Boolean)])].sort((a, b) => a.localeCompare(b)));
       const fillLists = () => {
         const income = f.type.value === 'income';
         const cs = cycleSuggestions(L, f.crop.value, usedCycles(f.crop.value));
         form.querySelector('[data-cycle-label]').textContent = t(cs.label || 'Cycle or season');
-        form.querySelector('#dl-cycles').innerHTML = cs.items.map((x) => `<option value="${esc(x)}">`).join('');
-        const cats = income ? L.incomeTypes : L.categories.map((c) => c.name);
-        form.querySelector('#dl-cats').innerHTML = cats.map((x) => `<option value="${esc(x)}">`).join('');
-        const subs = income ? [] : L.categories.find((c) => c.name === f.category.value)?.subs || [];
-        form.querySelector('#dl-subs').innerHTML = subs.map((x) => `<option value="${esc(x)}">`).join('');
         form.querySelector('[data-sub]').hidden = income;
         form.querySelector('[data-source]').hidden = income;
         form.querySelector('[data-cat-label]').textContent = income ? t('Income type') : t('Category');

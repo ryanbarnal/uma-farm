@@ -19,6 +19,7 @@ import { editRecord } from './views/record-form.js';
 
 const ROUTES = {
   dashboard: { view: dashboard, label: 'Dashboard', icon: 'home', tab: true },
+  tools: { view: tools, label: 'Farm tools', icon: 'calendar' },
   records: { view: records, label: 'Records', icon: 'list', tab: true },
   crops: { view: crops, label: 'Crops', icon: 'sprout', tab: true },
   livestock: { view: livestock, label: 'Livestock', icon: 'cow', tab: true },
@@ -26,7 +27,6 @@ const ROUTES = {
   budget: { view: budget, label: 'Budget', icon: 'target' },
   stock: { view: stock, label: 'Inventory', icon: 'box' },
   lists: { view: listsView, label: 'Lists', icon: 'tags' },
-  tools: { view: tools, label: 'Farm tools', icon: 'calendar' },
   settings: { view: settings, label: 'Settings', icon: 'settings', tab: true, short: 'More' },
 };
 

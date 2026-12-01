@@ -17,7 +17,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 const file = process.argv[2] || path.resolve('..', 'RyanBarnal-Website', 'ryanbarnal-website', 'ryanbarnal-website', 'uma-sync.js');
-const { handleUmaApi, handleUmaLinkPage, handleUmaLogin, webSessionEmail } = await import(pathToFileURL(file).href);
+const { handleUmaApi, handleUmaLinkPage, handleUmaLogin, webSessionEmail, payInfo, buyOrder } = await import(pathToFileURL(file).href);
 const DIST = process.env.UMA_DIST || path.resolve('dist-gate');
 // The website's own payment settings and pictures (QR codes), for Buy a key.
 const SITE_DIR = path.dirname(file);
@@ -92,6 +92,16 @@ http
           out = new Response(out.body, out);
           out.headers.set('set-cookie', c.replace('; Secure', ''));
         }
+      } else if (url.pathname === '/api/pay/info') {
+        out = Response.json(await payInfo(loadPayments, url.origin));
+      } else if (url.pathname === '/api/pay/order' && req.method === 'POST') {
+        const r = await buyOrder(request, db, { ...JSON.parse(Buffer.concat(chunks).toString() || '{}'), device: 'ryanbarnal.com/pay' }, loadPayments, url.origin, async (s, lines) => console.log('EMAIL TO OWNER:', [s, ...(lines || [])].join(' | ')));
+        out = Response.json(r, { status: r.status || 200 });
+      } else if (/^\/(pay\/|assets\/|data\/|favicon|site\.webmanifest)/.test(url.pathname)) {
+        // The website's own pages and files, for trying /pay/.
+        let p = path.join(SITE_DIR, decodeURIComponent(url.pathname));
+        if (url.pathname.endsWith('/')) p = path.join(p, 'index.html');
+        out = fs.existsSync(p) ? new Response(fs.readFileSync(p), { headers: { 'content-type': TYPES[p.split('.').pop()] || 'application/octet-stream' } }) : new Response('Not found', { status: 404 });
       } else if (url.pathname.startsWith('/assets/img/pay/')) {
         const p = path.join(SITE_DIR, decodeURIComponent(url.pathname));
         out = fs.existsSync(p) ? new Response(fs.readFileSync(p), { headers: { 'content-type': TYPES[p.split('.').pop()] || 'application/octet-stream' } }) : new Response('Not found', { status: 404 });

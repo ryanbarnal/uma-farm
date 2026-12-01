@@ -361,3 +361,11 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .buy-details p { margin: 0 0 6px; }
 .buy-amount { font-weight: 600; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Suggestion dropdown under a text box (util.js combo). */
+.combo { position: fixed; z-index: 1000; margin: 0; padding: 4px; list-style: none; overflow: auto; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.16); }
+.combo li[role=option] { padding: 7px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combo li[role=option]:hover, .combo li.on { background: var(--hover); }
+.combo li[aria-selected=true] { font-weight: 600; }
+.combo .combo-group { padding: 8px 10px 4px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+input.has-combo { padding-right: 28px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
