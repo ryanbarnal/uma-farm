@@ -8,6 +8,24 @@ animal group, cycle and season, per hectare or acre, and per head.
 
 Records are kept on the device (IndexedDB). Nothing is uploaded.
 
+<!-- downloads:start (written by scripts/readme-downloads.mjs after each release; edits here are replaced) -->
+## Download
+
+**Latest version: 0.3.2**, released 1 December 2026. [What's new](https://github.com/ryanbarnal/uma-farm/releases/tag/v0.3.2) · [All versions](https://github.com/ryanbarnal/uma-farm/releases)
+
+| Computer | Installer | Size |
+| --- | --- | --- |
+| Windows 10 and 11 (64-bit) | [Uma-Farm-0.3.2-win-x64.exe](https://github.com/ryanbarnal/uma-farm/releases/download/v0.3.2/Uma-Farm-0.3.2-win-x64.exe) | 111 MB |
+| Mac with Apple silicon (M1 and later) | [Uma-Farm-0.3.2-mac-arm64.dmg](https://github.com/ryanbarnal/uma-farm/releases/download/v0.3.2/Uma-Farm-0.3.2-mac-arm64.dmg) | 105 MB |
+| Mac with Intel | [Uma-Farm-0.3.2-mac-x64.dmg](https://github.com/ryanbarnal/uma-farm/releases/download/v0.3.2/Uma-Farm-0.3.2-mac-x64.dmg) | 111 MB |
+| Linux, any distribution (AppImage) | [Uma-Farm-0.3.2-linux-x86_64.AppImage](https://github.com/ryanbarnal/uma-farm/releases/download/v0.3.2/Uma-Farm-0.3.2-linux-x86_64.AppImage) | 97 MB |
+| Ubuntu, Debian (.deb) | [Uma-Farm-0.3.2-linux-amd64.deb](https://github.com/ryanbarnal/uma-farm/releases/download/v0.3.2/Uma-Farm-0.3.2-linux-amd64.deb) | 98 MB |
+
+Or use the free web app, no installation: [ryanbarnal.com/uma-farm/app](https://ryanbarnal.com/uma-farm/app/).
+The installers aren't code-signed yet: on Windows choose **More info → Run anyway**; on a Mac, right-click the
+app and choose **Open** the first time.
+<!-- downloads:end -->
+
 ## Features
 
 Dashboard · records with search and filters · crops and animal groups with cycles, batches and years planted ·
