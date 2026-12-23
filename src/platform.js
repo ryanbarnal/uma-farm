@@ -75,7 +75,7 @@ export const platform = {
     }
     const status =
       license.state === 'active'
-        ? `<p>${esc(t('Activated. Licensed to {n} ({e}).', { n: license.name, e: license.email }))}</p><p class="small muted">${esc(t('Key ID {id} · issued {d}', { id: license.id, d: license.since }))}</p>`
+        ? `<p>${esc(t('Activated. Licensed to {n} ({e}).', { n: license.name, e: license.email }))}</p><p class="small muted">${esc(t('Key ID {id} · issued {d}', { id: license.id, d: license.since }))} · ${esc(t('works for every user account on this computer'))}</p>`
         : license.state === 'trial'
           ? `<p>${esc(t('Free trial: {d} days left (ends {e}).', { d: license.daysLeft, e: license.endsOn }))}</p>`
           : `<p class="neg">${esc(t('The trial has ended. Records can be viewed, printed and exported, but not changed.'))}</p>`;
@@ -90,8 +90,9 @@ export const platform = {
     el.querySelectorAll('[data-activate]').forEach((b) => b.addEventListener('click', activate));
     el.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', buyKey));
     el.querySelector('[data-deactivate]')?.addEventListener('click', async () => {
-      if (!(await confirmDialog(t('Remove the product key?'), t('Uma Farm goes back to trial mode on this computer. Use this before moving your key to another computer.'), t('Remove'), true))) return;
+      if (!(await confirmDialog(t('Remove the product key?'), t('Uma Farm goes back to trial mode on this computer, for every user account on it. Use this before moving your key to another computer.'), t('Remove'), true))) return;
       license = await desk.license.deactivate();
+      if (license.removeFailed) toast(t('The key couldn’t be removed for every user on this computer. Ask the person who entered it, or an administrator.'), 6000);
       store.setWritable(license.state !== 'expired');
       refreshChrome();
     });

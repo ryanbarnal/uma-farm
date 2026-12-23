@@ -1,6 +1,6 @@
 {
   "name": "uma-farm",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "Farm cost and profit tracker.",
   "author": "Ryan Barnal",
@@ -112,6 +112,9 @@
     "electronLanguages": [
       "en-US"
     ],
-    "compression": "maximum"
+    "compression": "maximum",
+    "deb": {
+      "afterInstall": "build/linux-after-install.tpl"
+    }
   }
 }
