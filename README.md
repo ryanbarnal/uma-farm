@@ -39,6 +39,8 @@ spreadsheet import (CSV, Excel, and workbooks from the old ryanbarnal.com farm t
 2. `git push --follow-tags`.
 3. GitHub Actions (`.github/workflows/release.yml`) builds the Windows, macOS and Linux installers and publishes
    them as a release. Installed apps pick it up within a few hours, or straight away with Settings → Check for updates.
+4. Nothing else to update by hand: the **README downloads** workflow rewrites the Download section at the top of
+   this README from the new release, and ryanbarnal.com picks up the new version within 3 hours.
 
 Windows installs updates by itself. On macOS the app offers a Download button instead, because Apple only lets
 signed apps replace themselves. The installers are not code-signed yet, so Windows SmartScreen shows "Windows
