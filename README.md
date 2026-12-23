@@ -4,7 +4,7 @@ Farm cost and profit tracker by Ryan Barnal. Record every cost and sale; see pro
 animal group, cycle and season, per hectare or acre, and per head.
 
 - **Web app:** free, at ryanbarnal.com/uma-farm/app. Works offline once opened.
-- **Desktop app:** Windows, macOS and Linux. 30-day trial, then a lifetime product key (1 person, up to 3 computers). Updates itself from this repo's GitHub Releases.
+- **Desktop app:** Windows, macOS and Linux. 30-day trial, then a lifetime product key (1 person, up to 3 computers; entered once per computer, it works for every user account on it). Updates itself from this repo's GitHub Releases.
 
 Records are kept on the device (IndexedDB). Nothing is uploaded.
 
@@ -71,6 +71,14 @@ Keys look like `UMA1-…` and are checked offline. They are signed with a privat
 longer be made for released versions. The public half is in `electron/license-public-key.cjs`.
 
 Never ship the Key Maker or the signing key with the app.
+
+The trial and the key are shared by every user account on a computer: besides two copies in the user's own
+folders, `electron/license.cjs` keeps one in `C:\ProgramData\Uma Farm` (Windows) or `/Users/Shared/Uma Farm` (Mac),
+opened up so every user can write it. On Linux it uses `/var/lib/uma-farm`, which the `.deb` installer makes
+(`build/linux-after-install.tpl`: electron-builder's own after-install script plus that folder; keep its top
+part in step with electron-builder when upgrading). The AppImage has no installer, so there each Linux user
+enters the key once, unless an administrator makes the folder (`sudo install -d -m 1777 /var/lib/uma-farm`).
+Removing the key removes it for every user account.
 
 ## Layout
 
