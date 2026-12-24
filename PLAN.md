@@ -36,7 +36,6 @@ Farm cost and profit tracker by Ryan Barnal. Desktop app (30-day trial, then a l
 uma-farm/
   src/            shared app (web and desktop): records, reports, tools, i18n
   electron/       desktop shell: trial, license check, auto-update
-  keymaker/       Key Maker desktop app (only for Ryan)
   docs/manual/    user manual (also exported as PDF)
   branding/       logo options and the chosen logo
   scripts/        build, release, website deploy

@@ -13,9 +13,6 @@
     "desktop": "npm run build:desktop && electron .",
     "dist": "npm run build:desktop && electron-builder --publish never",
     "release": "npm run build:desktop && electron-builder --publish always",
-    "license": "node scripts/license.mjs",
-    "keymaker": "electron keymaker",
-    "dist:keymaker": "electron-builder --projectDir keymaker --publish never",
     "brand": "node scripts/make-brand.mjs",
     "test": "node tests/run.mjs",
     "manual": "npm run build:desktop && electron scripts/manual.cjs shots && electron scripts/manual.cjs shots --expired && npm run build:desktop && electron scripts/manual.cjs pdf && npm run build"
@@ -100,7 +97,7 @@
       "maintainer": "Ryan Barnal",
       "synopsis": "Farm cost and profit tracker"
     },
-    "copyright": "© 2026 Ryan Barnal",
+    "copyright": "\u00a9 2026 Ryan Barnal",
     "publish": [
       {
         "provider": "github",

@@ -43,9 +43,6 @@ spreadsheet import (CSV, Excel, and workbooks from the old ryanbarnal.com farm t
 | `npm run dist` | Make installers into `release/` |
 | `npm run release` | Make installers and publish them as a GitHub release (needs `GH_TOKEN`) |
 | `npm test` | Build both versions and check the trial and product keys |
-| `npm run keymaker` | Open the Key Maker (password protected) |
-| `npm run dist:keymaker` | Build the Key Maker as its own app into `release/keymaker/` |
-| `npm run license -- issue --name "Name" --email a@b.c` | Make a key from the command line |
 | `npm run brand` | Rebuild every logo and icon file from `scripts/make-brand.mjs` |
 | `npm run manual` | Retake the manual's screenshots from the real app and make `docs/Uma-Farm-User-Manual.pdf` |
 
@@ -68,15 +65,8 @@ protected your PC" (More info → Run anyway) and macOS needs right-click → Op
 
 Keys look like `UMA1-…` and are checked offline. They are signed with a private key that is **not in this repo**.
 If it is lost, keys you sell can no longer be made for released versions. The public half is in
-`electron/license-public-key.cjs` (and `APP_PUBLIC_KEY` in `keymaker/keys.cjs`; a test checks they match).
-
-The Key Maker is **password protected** (2.0): the signing key and the list of keys made live only in an encrypted
-vault, `~/.uma-farm/keymaker-vault.json` (AES-256-GCM, key from the password with scrypt). It asks for the password
-each time it opens, locks itself after 10 minutes without use, and makes you wait after 3 wrong tries. On first
-open it moves Key Maker 1.0's unencrypted `~/.uma-farm/signing-key.pem` into the vault and deletes it. **Save a
-backup** saves a copy of the vault (useless without the password) for a USB stick; **Restore from a backup** puts
-it back on a new computer. There is no way to recover a forgotten password. `npm run license` asks for the same
-password (or reads `UMA_KEYMAKER_PASSWORD`).
+`electron/license-public-key.cjs`. Keys are made with the Uma Farm Key Maker, a password-protected app kept in
+a separate private repository.
 
 Never ship the Key Maker or the signing key with the app.
 
@@ -95,8 +85,7 @@ src/          the app (shared by web and desktop)
   views/      dashboard, records, crops, reports, budget, inventory, lists, settings
   i18n.js     every visible string goes through t(); add a language there
 electron/     desktop shell: window, trial and key check, auto-update
-keymaker/     Key Maker app and the key signing code
-scripts/      logo builder, key command line
+scripts/      logo builder
 branding/     logo files; build/ has the app icons and installer licence
 manual/       user manual page (in both builds; F1 in the desktop app); pictures in public/manual/img
 tools/        standalone farm tools page (web build)

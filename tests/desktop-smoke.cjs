@@ -1,6 +1,6 @@
-// Starts the real desktop app (or the Key Maker with --keymaker), waits for it to render and saves
+// Starts the real desktop app, waits for it to render and saves
 // a screenshot. Pass --expired to start with an ended trial.
-//   npm run build:desktop && npx electron tests/desktop-smoke.cjs out.png [--expired] [--keymaker]
+//   npm run build:desktop && npx electron tests/desktop-smoke.cjs out.png [--expired]
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -24,7 +24,7 @@ if (process.argv.includes('--expired')) {
   }
 }
 
-require(process.argv.includes('--keymaker') ? '../keymaker/main.cjs' : '../electron/main.cjs');
+require('../electron/main.cjs');
 
 app.whenReady().then(() => {
   setTimeout(async () => {

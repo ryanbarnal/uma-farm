@@ -3,7 +3,7 @@
 // The trial starts the first time the app runs and lasts 30 days. After that records can still be
 // viewed, printed and exported, but not changed, until a product key is entered. Keys are checked
 // offline against the public key in license-public-key.cjs; they are made with the Uma Farm Key
-// Maker (keymaker/) or scripts/license.mjs.
+// Maker, which is kept in a separate private repository.
 //
 // The trial start is kept in several places and the earliest wins, and the latest date ever seen is
 // remembered, so reinstalling or moving the clock back does not restart the trial. This deters

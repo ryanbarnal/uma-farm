@@ -4,8 +4,9 @@ const { app, ipcMain } = require('electron');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { generateKeyPairSync } = require('node:crypto');
-const keys = require('../keymaker/keys.cjs');
+const { generateKeyPairSync, sign } = require('node:crypto');
+// Makes a test key the way the (private) Key Maker does: UMA1-<payload>.<signature>, both base64url.
+const keys = { encodeKey: (payload, privateKey) => { const body = Buffer.from(JSON.stringify(payload)); return `UMA1-${body.toString('base64url')}.${sign(null, body, privateKey).toString('base64url')}`; } };
 
 const DAY = 86400000;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uma-lic-'));
