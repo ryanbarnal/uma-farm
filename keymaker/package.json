@@ -1,8 +1,8 @@
 {
   "name": "uma-farm-key-maker",
   "productName": "Uma Farm Key Maker",
-  "version": "1.0.0",
-  "description": "Makes Uma Farm product keys. For Ryan Barnal only; never ship it with the app.",
+  "version": "2.0.0",
+  "description": "Makes Uma Farm product keys, password protected. For Ryan Barnal only; never ship it with the app.",
   "author": "Ryan Barnal",
   "private": true,
   "main": "main.cjs",

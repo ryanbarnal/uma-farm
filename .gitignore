@@ -7,3 +7,6 @@ release/
 .claude/
 /uma-farm/
 dist-gate/
+*.pem
+keymaker-vault.json
+uma-farm-keymaker-backup-*.json

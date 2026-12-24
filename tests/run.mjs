@@ -11,6 +11,7 @@ const run = (cmd) => {
 run('npx vite build');
 run('npx vite build --mode desktop');
 run('npx electron tests/desktop-license.cjs');
+run('node tests/keymaker-vault.cjs');
 const server = path.resolve('..', 'RyanBarnal-Website', 'ryanbarnal-website', 'ryanbarnal-website', 'uma-sync.js');
 if (existsSync(server)) run(`node --no-warnings tests/sync-server.mjs "${server}"`);
 else console.log('\nSkipped the sync server tests: the website folder is not next to this one.');
